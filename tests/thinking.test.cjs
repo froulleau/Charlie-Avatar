@@ -3,9 +3,9 @@ const assert=require('node:assert/strict');
 require('../extension/reading.js');
 require('../extension/thinking.js');
 require('../extension/performance.js');
-const {Thinking,pose}=global.CharlieThinking260;
-const {Presence,Conversation}=global.CharliePerformance260;
-const {Reader}=global.CharlieReading260;
+const {Thinking,pose}=global.CharlieThinking261;
+const {Presence,Conversation}=global.CharliePerformance261;
+const {Reader}=global.CharlieReading261;
 
 test('le silence et l’ouverture du mode vocal ne déclenchent pas une réflexion',()=>{
   const t=new Thinking();
@@ -14,10 +14,12 @@ test('le silence et l’ouverture du mode vocal ne déclenchent pas une réflexi
   assert.equal(t.frame(77),null);
   t.observe(80,{voice:true,question:true,listening:true});
   t.observe(82,{voice:true,question:true});
+  assert.equal(t.frame(82.2),null);
+  assert.ok(t.retryAt<=82.3);
   t.observe(82.31,{voice:true,generating:true});
-  assert.equal(t.frame(82.4),null);
+  assert.ok(t.frame(82.4).strength>.2);
   t.observe(83,{generating:true});
-  assert.equal(t.frame(83.1),null);
+  assert.equal(t.frame(83.1).strength,1);
   assert.equal(t.frame(84).working,true);
   t.observe(84.2,{listening:true});
   assert.equal(t.frame(84.6),null);
@@ -97,4 +99,33 @@ test('les mises à jour successives de la réponse prolongent la réflexion en l
   assert.equal(t.frame(35).working,true);
   t.observe(36);
   assert.ok(t.frame(36.55).pulse>.95);
+});
+
+test('une réponse en 60 ms laisse une trace lumineuse sans retarder la voix',()=>{
+  const t=new Thinking();
+  t.observe(1,{question:true});
+  t.speak(1.06);
+  const flash=t.frame(1.30);
+  assert.equal(flash.working,false);
+  assert.ok(flash.strength>.95);
+  assert.equal(t.frame(2.2),null);
+});
+
+test('la voix peut démarrer avant la fin du délai de stabilisation de la transcription',()=>{
+  const t=new Thinking();
+  t.observe(1,{voice:true,question:true});
+  assert.equal(t.frame(1.13),null);
+  t.speak(1.15);
+  assert.ok(t.frame(1.5).strength>.9);
+  assert.equal(t.active,false);
+  t.observe(2,{voice:true,generating:true});
+  assert.equal(t.frame(3),null);
+});
+
+test('un arrêt manuel pendant la transcription ne laisse aucune onde',()=>{
+  const t=new Thinking();
+  t.observe(1,{question:true,voice:true});
+  t.observe(1.2,{cancel:true});
+  t.speak(1.25);
+  assert.equal(t.frame(1.5),null);
 });

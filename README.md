@@ -13,9 +13,9 @@ L’installation et les mises à jour se font manuellement. Les utilisateurs doi
 
 ## Quand Charlie réfléchit
 
-Les connexions turquoise sur le front indiquent que ChatGPT prépare une réponse. Le regard change au fil de l’attente. Une onde discrète parcourt les écouteurs quand le texte est prêt ou que la voix démarre. Le mode réunion suit le même rythme. Aucun nouveau réglage à activer.
+Un fond bleu turquoise, deux anneaux lumineux et des connexions sur le front apparaissent quand ChatGPT prépare une réponse. La mention « Réfléchit… » reste visible même dans un portrait étroit. Le regard change au fil de l’attente. Une onde discrète parcourt les écouteurs quand le texte est prêt ou que la voix démarre. Le mode réunion suit le même rythme. Aucun nouveau réglage à activer.
 
-L’extension observe les commandes de génération visibles et les changements de transcription. Quand une nouvelle question apparaît sans indicateur de génération, Charlie attend jusqu’à huit secondes un premier signe de réponse. Une réponse en cours de rédaction prolonge la scène. Un simple silence ne la déclenche pas.
+L’extension détecte l’envoi au clavier ou au clic, les commandes de génération visibles et les changements de transcription. Quand une nouvelle question apparaît sans indicateur de génération, Charlie attend jusqu’à huit secondes un premier signe de réponse. Une réponse en cours de rédaction prolonge la scène. Un simple silence ne la déclenche pas.
 
 ## La pause lecture
 
