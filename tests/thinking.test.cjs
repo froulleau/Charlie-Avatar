@@ -3,9 +3,9 @@ const assert=require('node:assert/strict');
 require('../extension/reading.js');
 require('../extension/thinking.js');
 require('../extension/performance.js');
-const {Thinking,pose}=global.CharlieThinking264;
-const {Presence,Conversation}=global.CharliePerformance264;
-const {Reader}=global.CharlieReading264;
+const {Thinking,pose}=global.CharlieThinking265;
+const {Presence,Conversation}=global.CharliePerformance265;
+const {Reader}=global.CharlieReading265;
 
 test('le silence et l’ouverture du mode vocal ne déclenchent pas une réflexion',()=>{
   const t=new Thinking();
@@ -247,4 +247,75 @@ test('sans bouton Stop ni texte, une transition du travail vers la saisie suffit
   t.observe(16,{ready:true,generating:true});
   t.observe(17.2,{ready:true,generating:true});
   assert.equal(t.active,false);
+});
+
+test('vocal sans transcription, fin de parole puis reprise et voix de Charlie',()=>{
+  const t=new Thinking(),meeting=new Thinking();
+  t.observe(0,{voice:true,ready:true});
+  t.observe(42,{voice:true,ready:true});
+  assert.equal(t.frame(42),null);
+  t.observe(43,{voice:true,listening:true});
+  t.observe(46,{voice:true,listening:true,question:true});
+  assert.equal(t.active,false);
+  t.observe(47,{voice:true,ready:true,complete:true});
+  assert.equal(t.active,false);
+  t.observe(47.2,{voice:true,ready:true,complete:true});
+  assert.equal(t.active,true);
+  t.observe(47.5,{voice:true,question:true});
+  assert.equal(t.start,47.2);
+  assert.ok(t.frame(47.6).strength>.5);
+  meeting.sync(200,t.snapshot(47.6));
+  assert.ok(Math.abs(meeting.frame(200).strength-t.frame(47.6).strength)<1e-10);
+  t.observe(48,{voice:true,listening:true});
+  assert.equal(t.active,false);
+  t.observe(50,{voice:true});
+  t.observe(50.2,{voice:true});
+  assert.equal(t.active,true);
+  t.speak(51);
+  t.observe(51.5,{voice:true,reply:true});
+  t.observe(53,{voice:true});
+  assert.equal(t.frame(53),null);
+});
+
+test('la barre vocale et les réponses précédentes ne masquent pas un traitement en cours',()=>{
+  const t=new Thinking();
+  t.speak(1);
+  const processing={voice:true,ready:true,complete:true,voiceProcessing:true};
+  t.observe(3,processing);
+  t.observe(5,{...processing,reply:true});
+  t.observe(15,processing);
+  assert.ok(t.active);
+  assert.equal(t.start,3);
+  t.speak(16);
+  t.observe(16.1,processing);
+  t.observe(21,processing);
+  assert.equal(t.frame(21),null);
+});
+
+test('une fin de session ou une réponse immédiate annule la réflexion en attente',()=>{
+  for(const action of ['close','speak','cancel']){
+    const t=new Thinking();
+    t.observe(1,{voice:true,listening:true});
+    t.observe(4,{voice:true});
+    if(action==='speak')t.speak(4.05);
+    else t.observe(4.05,{voice:action!=='close',cancel:action==='cancel'});
+    t.observe(4.3,{voice:action!=='close'});
+    assert.equal(t.frame(5),null);
+  }
+});
+
+test('un simple silence entre deux phrases de Charlie ne rallume rien',()=>{
+  const t=new Thinking();
+  t.observe(1,{voice:true,question:true});
+  t.observe(1.3,{voice:true});
+  assert.equal(t.active,true);
+  t.speak(2);
+  for(let n=21;n<70;n++)t.observe(n/10,{voice:true,ready:true,reply:true});
+  assert.equal(t.frame(7),null);
+  t.speak(7);
+  t.observe(10,{voice:true,question:true});
+  t.observe(10.3,{voice:true});
+  assert.ok(t.active);
+  t.observe(11,{voice:false});
+  assert.equal(t.frame(13),null);
 });

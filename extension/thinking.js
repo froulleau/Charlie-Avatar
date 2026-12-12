@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  if(globalThis.CharlieThinking264) return;
+  if(globalThis.CharlieThinking265) return;
   const clamp=x=>Math.min(1,Math.max(0,x));
   const ease=x=>(x=clamp(x),x*x*(3-2*x));
   const bell=(x,start,duration)=>Math.sin(Math.PI*clamp((x-start)/duration))**2;
@@ -31,10 +31,21 @@
     '[data-turn="assistant"] [data-state="streaming"]',
     '[data-turn="assistant"] [data-state="thinking"]',
     '[data-is-streaming="true"]','[data-is-thinking="true"]',
-    '[data-testid="thinking-indicator"]','[data-testid="voice-thinking"]',
+    '[data-testid="thinking-indicator"]',
     '[data-message-author-role="assistant"][aria-busy="true"]'
   ].join(',');
-  const listening='[data-user-speaking="true"],[data-testid="voice-user-speaking"]';
+  // Voice has a persistent composer and can show the previous turn's footer
+  // until the first transcript arrives. Track its live indicators separately.
+  const processing=[
+    '[data-testid="voice-thinking"]','[data-testid="voice-processing"]',
+    '[data-voice-state="thinking"]','[data-voice-state="processing"]',
+    '[data-testid*="voice" i]:is([data-state="thinking"],[data-state="processing"])',
+    '[role="status"]:is([aria-label="Thinking" i],[aria-label="Réflexion en cours" i])'
+  ].join(',');
+  const listening=[
+    '[data-user-speaking="true"]','[data-testid="voice-user-speaking"]',
+    '[data-voice-state="user-speaking"]','[data-testid*="voice" i][data-state="user-speaking"]'
+  ].join(',');
   const readySelector=[
     '[data-testid="send-button"]','[data-testid="composer-speech-button"]',
     '[data-testid="voice-mode-button"]','[data-testid="start-voice-button"]',
@@ -68,7 +79,7 @@
         if(node.closest('nav,aside,pre,code,[hidden],[inert],[aria-hidden="true"],[data-charlie-retired]'))continue;
         if(selector===stopSelector && (!isStop(node)||node.disabled||node.getAttribute('aria-disabled')==='true'))continue;
         if(selector===readySelector && isStop(node))continue;
-        if(selector===generating){
+        if(selector===generating || selector===processing){
           if(node.closest('[data-turn="user"],[data-message-author-role="user"],[data-speaker="user"]'))continue;
           const owner=node.closest(turnSelector)||node.closest('[data-message-author-role]');
           if(owner && !turn?.contains(node)){
@@ -88,8 +99,9 @@
     const ready=!stop && visible(readySelector);
     // A real Stop control has priority over an early footer. A leftover
     // spinner on a finished response never overrides the final actions.
-    return {stop,ready,complete,listening:visible(listening),
-      generating:stop || (!complete && visible(generating))};
+    const voiceProcessing=visible(processing);
+    return {stop,ready,complete,voiceProcessing,listening:visible(listening),
+      generating:stop || voiceProcessing || (!complete && visible(generating))};
   }
 
   // A single clock in the ChatGPT tab drives both views. The projector
@@ -99,6 +111,7 @@
       this.start=null;this.end=null;this.success=false;this.revision=0;
       this.answered=false;this.blocked=false;this.hold=0;this.resumable=false;
       this.quietUntil=0;this.spokeAt=-Infinity;
+      this.userSpeaking=false;this.vocal=false;this.voiceProcessing=false;
       this.retryAt=Infinity;
       this.sawStop=false;this.sawProgress=false;this.wasBusy=false;this.settled=false;
       this.idleSince=null;
@@ -110,6 +123,7 @@
       this.end=t;this.success=success;this.revision++;
     }
     speak(t){
+      this.userSpeaking=false;
       this.spokeAt=t;
       this.blocked=true;
       this.resumable=false;
@@ -119,9 +133,26 @@
       this.start=t;this.end=null;this.success=false;
       this.revision++;
     }
-    observe(t,{generating=false,listening=false,question=false,reply=false,voice=false,cancel=false,complete=false,stop=false,ready=false}={}){
+    observe(t,{generating=false,listening=false,question=false,reply=false,voice,voiceProcessing=false,cancel=false,complete=false,stop=false,ready=false}={}){
       this.retryAt=Infinity;
-      if(stop)generating=true;
+      const ended=voice && this.userSpeaking && !listening;
+      const processingStarted=voiceProcessing && !this.voiceProcessing;
+      this.voiceProcessing=voiceProcessing;
+      this.userSpeaking=!!(voice && listening && !cancel);
+      if(voice===false && this.vocal && !stop && !question && !generating && !cancel && (this.active||this.hold>0)){
+        this.quietUntil=0;this.resumable=false;
+        this.finish(t,false);return;
+      }
+      if(voice && listening && !cancel){
+        // No microphone access. Wait for the UI to report the end of the
+        // user's turn, even if the transcript is late or never appears.
+        this.finish(t,false);this.settled=false;this.resumable=false;
+        this.retryAt=t+.15;
+        return;
+      }
+      if(stop || voiceProcessing)generating=true;
+      if(ended || (processingStarted && !this.active && t-this.spokeAt>.9))question=true;
+      if(voice && generating)ready=false;
       if(question || stop)this.settled=false;
       if(cancel){
         this.blocked=true;this.spokeAt=-Infinity;this.resumable=false;this.finish(t,false);return;
@@ -131,11 +162,14 @@
         if(!generating)this.settled=false;
         if(!reply || !this.resumable)return;
       }
+      // A late correction to a spoken question must not restart its fade.
+      if(voice && question && this.active && this.vocal && !this.answered)question=false;
       if((listening || (voice && question && !reply)) && !generating){
-        this.quietUntil=t+.28;
+        this.quietUntil=t+(ended ? .18 : .28);
         if(this.active)this.finish(t,false);
       }
       if(question){
+        this.vocal=!!voice;
         this.blocked=false;
         this.resumable=false;
         this.sawStop=this.sawProgress=this.wasBusy=false;this.idleSince=null;
@@ -155,6 +189,7 @@
       }
       if(!this.active){
         if(!generating && this.hold<=t && !(reply&&this.resumable))return;
+        this.vocal=!!voice;
         this.startAnswer(t);
         this.sawStop=this.sawProgress=this.wasBusy=false;this.idleSince=null;
         this.settled=false;
@@ -193,12 +228,13 @@
     }
     snapshot(t){
       if(this.start===null || (this.end!==null && t-this.end>1.6))return null;
-      return {elapsed:t-this.start,ended:this.end===null?null:t-this.end,success:this.success};
+      return {elapsed:t-this.start,ended:this.end===null?null:t-this.end,success:this.success,vocal:this.vocal};
     }
     sync(t,state){
       this.start=state?t-state.elapsed:null;
       this.end=state&&state.ended!==null?t-state.ended:null;
       this.success=!!state?.success;
+      this.vocal=!!state?.vocal;
     }
     frame(t,reduced=false){
       if(this.start===null)return null;
@@ -209,7 +245,9 @@
       if(ended && (reduced || exit>=1.45))return null;
       // Freeze the entry envelope at completion. A short answer therefore
       // fades from its actual brightness instead of triggering a late flash.
-      const k=reduced?1:ease(duration/1.35);
+      // Short vocal waits need a quicker ramp, with the same peak brightness.
+      const rise=clamp(duration/.72);
+      const k=reduced?1:this.vocal?rise**3*(10+rise*(6*rise-15)):ease(duration/1.35);
       const strength=k*(1-ease(exit/1.45));
       const pulse=ended&&this.success?k*bell(exit,0,1.35):0;
       const s=reduced?1.2:age;
@@ -291,5 +329,5 @@
     glow(c,258,28,21,'82,236,237',.24+.14*f.breath);
     c.restore();
   }
-  globalThis.CharlieThinking264=Object.freeze({Thinking,signals,pose,lights,isStop});
+  globalThis.CharlieThinking265=Object.freeze({Thinking,signals,pose,lights,isStop});
 })();

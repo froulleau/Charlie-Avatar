@@ -1,13 +1,13 @@
 (()=>{
 'use strict';
-if(globalThis.__charlieAvatar264)return;
-globalThis.__charlieAvatar264=true;
+if(globalThis.__charlieAvatar265)return;
+globalThis.__charlieAvatar265=true;
 try{
-const {Avatar, Conversation, Presence, clamp, normalise, makeCanvas, binAssets}=globalThis.CharliePerformance264;
-const {MeetingHost,transcriptText}=globalThis.CharlieMeeting264;
-const controls=globalThis.CharlieControls264;
-const {Reader}=globalThis.CharlieReading264;
-const {Thinking,signals,isStop}=globalThis.CharlieThinking264;
+const {Avatar, Conversation, Presence, clamp, normalise, makeCanvas, binAssets}=globalThis.CharliePerformance265;
+const {MeetingHost,transcriptText}=globalThis.CharlieMeeting265;
+const controls=globalThis.CharlieControls265;
+const {Reader}=globalThis.CharlieReading265;
+const {Thinking,signals,isStop}=globalThis.CharlieThinking265;
 // Recognition uses the plugin reference and selection controls exposed by ChatGPT.
 const charliePluginId='plugin_1ae09ea9257c8191ab1a6f06124f9887';
 const charlieGptId='g-3604fa72a688a2c8c61416cd01faaf6d';
@@ -212,7 +212,7 @@ function portraitDock(host,handle){
 
 (()=>{
   'use strict';
-  const FLAG='data-charlie-presence-v264';
+  const FLAG='data-charlie-presence-v265';
   const voiceArea = 'dialog[open],[role="dialog"],[data-speaker],[data-speaker-role],[data-testid*="transcript" i],[data-testid*="caption" i]';
   const roleTests = '[data-testid*="user-transcript" i],[data-testid*="assistant-transcript" i],[data-testid*="transcript-user" i],[data-testid*="transcript-assistant" i],[data-testid*="user-caption" i],[data-testid*="assistant-caption" i],[data-testid*="caption-user" i],[data-testid*="caption-assistant" i]';
   const roles = '[data-message-author-role],[data-author-role],[data-message-role],[data-turn="user"],[data-turn="assistant"],[data-author="user"],[data-author="assistant"],[data-role="user"],[data-role="assistant"],[data-speaker],[data-speaker-role],[data-testid^="conversation-turn-"],[data-testid="user-message"],[data-testid="assistant-message"],' + roleTests;
@@ -262,7 +262,7 @@ function portraitDock(host,handle){
   }
   function checkBusy(question=false,reply=false,cancel=false,answer=lastAnswer){
     const t=time(),state=signals(document,answer);
-    thinking.observe(t,{...state,question,reply,cancel,voice:voiceUi});
+    thinking.observe(t,{...state,question,reply,cancel,voice:voiceUi||state.voiceProcessing||state.listening});
     const active=state.listening||thinking.active;
     if(active||busy)activity(t);
     busy=active;
@@ -274,11 +274,14 @@ function portraitDock(host,handle){
     if(size!==canvas.width||size!==canvas.height){canvas.width=size;canvas.height=size}
   }
   function voiceVisible(){
+    for(const node of document.querySelectorAll('[data-voice-state="user-speaking"],[data-voice-state="listening"],[data-voice-state="thinking"],[data-voice-state="processing"],[data-voice-state="speaking"],[data-testid="voice-mode-dialog"],[data-testid="voice-mode-orb"]')){
+      if(node.getClientRects().length&&!node.closest('[hidden],[aria-hidden="true"]'))return true;
+    }
     const labels=document.querySelectorAll('button[aria-label],button[title],[data-testid*="voice" i]');
     for(const node of labels){
       const label=normalise([node.getAttribute('aria-label'),node.getAttribute('title'),node.getAttribute('data-testid')].filter(Boolean).join(' '));
       if((node.getAttribute('aria-pressed')==='true'||node.getAttribute('data-state')==='on')&&/mode vocal|voice mode|voice-mode/.test(label)&&node.getClientRects().length)return true;
-      if(/end.voice|end.{0,12}conversation|leave.voice|exit.voice|quitter.{0,30}(voca|conversation)|terminer.{0,35}(voca|conversation)|stop.voice|voice-mode-(stop|end|disconnect|mute|unmute)|mute.microphone|unmute.microphone|couper le micro|desactiver le micro|mettre le micro en sourdine|reactiver le micro/.test(label)&&node.getClientRects().length)return true;
+      if(/end.voice|end.{0,12}conversation|leave.voice|exit.voice|quitter.{0,30}(voca|conversation)|terminer.{0,35}(voca|conversation)|stop.voice|voice-mode-(stop|end|disconnect|mute|unmute)|mute (?:the |my )?mic|unmute (?:the |my )?mic|mute.microphone|unmute.microphone|couper le micro|desactiver le micro|mettre le micro en sourdine|reactiver le micro/.test(label)&&node.getClientRects().length)return true;
     }
     return false;
   }
@@ -325,7 +328,7 @@ function portraitDock(host,handle){
   }
   let manualPath=null,choicePath=null,carryUntil=0;
   let explicitNavigation=false,transferPath=null;
-  const transferKey='charlie-meeting-transfer-264';
+  const transferKey='charlie-meeting-transfer-265';
   function saveMeeting(path=meeting.path){
     if (!meeting.active) return;
     try { sessionStorage.setItem(transferKey,JSON.stringify({ticket:meeting.ticket,path,fromEmpty:meeting.fromEmpty})); } catch {}
@@ -453,7 +456,7 @@ function portraitDock(host,handle){
       resume().then(reply,()=>reply({retry:true}));
       return true;
     }
-    if(message?.charlie==='ready-264'){reply({ready:true});return}
+    if(message?.charlie==='ready-265'){reply({ready:true});return}
     if(message?.charlie==='apply-tab-mode'){
       acceptMode(message.state);
       if(mode===false){reply({visible:false,viewId:''});return}
@@ -500,7 +503,7 @@ function portraitDock(host,handle){
     if(audio?.level>.035)lastReal=t;
     const fresh=t-stateAt<1.6;
     const silentTab=fresh&&muted;
-    const approximate=!silentTab&&!native&&fresh&&playing&&(t-lastReal>(audio?2.5:.85));
+    const approximate=!thinking.active&&!silentTab&&!native&&fresh&&playing&&(t-lastReal>(audio?2.5:.85));
     const speech=dialogue.frame(t,dt,silentTab||approximate?null:audio,
       !silentTab&&((voiceUi&&!thinking.active)||approximate)&&!native,approximate);
     const pose=actor.frame(t,speech.level,speech.speaking,reduced.matches);
@@ -588,14 +591,14 @@ function portraitDock(host,handle){
     reader=new Reader(time());
     viewId=crypto.randomUUID();
     const ticket=++revision;actor=new Presence(Math.floor(Math.random()*4294967295));dialogue=new Conversation();
-    host=document.createElement('aside');host.setAttribute('aria-label','Avatar de Charlie');host.setAttribute('data-charlie-owner','v264');
+    host=document.createElement('aside');host.setAttribute('aria-label','Avatar de Charlie');host.setAttribute('data-charlie-owner','v265');
     const shadow=host.attachShadow({mode:'closed'});
     const style=new CSSStyleSheet();style.replaceSync(css);shadow.adoptedStyleSheets=[style];
     const figure=document.createElement('figure');canvas=makeCanvas(420,420);canvas.setAttribute('aria-label','Visage animé de Charlie');
     const foot=document.createElement('figcaption'),dot=document.createElement('span'),name=document.createElement('span');
     dot.className='dot';name.textContent='Charlie';caption=document.createElement('small');caption.textContent='Chargement…';
     foot.append(dot,name,caption);figure.append(canvas,foot);shadow.append(figure);addControls(shadow);dock=portraitDock(host,figure);attach();
-    document.documentElement.setAttribute(FLAG,'');window.addEventListener('charlie-presence-v264-mouth',meter);window.dispatchEvent(new Event('charlie-presence-v264-start'));
+    document.documentElement.setAttribute(FLAG,'');window.addEventListener('charlie-presence-v265-mouth',meter);window.dispatchEvent(new Event('charlie-presence-v265-start'));
     resize=new ResizeObserver(fit);resize.observe(canvas);
     binAssets().then(images=>{
       if(ticket!==revision||!host)return;
@@ -613,8 +616,8 @@ function portraitDock(host,handle){
     playing=muted=false;lastPoll=lastReal=stateAt=-10;pollTicket=null;
     viewId='';release();dialogue?.close();resize?.disconnect();
     dock?.close();dock=null;canvas=renderer=dialogue=actor=caption=null;source=null;sourceAt=-10;voiceUi=false;
-    document.documentElement.removeAttribute(FLAG);window.removeEventListener('charlie-presence-v264-mouth',meter);
-    window.dispatchEvent(new Event('charlie-presence-v264-end'));
+    document.documentElement.removeAttribute(FLAG);window.removeEventListener('charlie-presence-v265-mouth',meter);
+    window.dispatchEvent(new Event('charlie-presence-v265-end'));
   }
   function root(){return document.querySelector('main,[role="main"]')||document.body}
   const inferredRoles=new WeakMap();
@@ -872,8 +875,15 @@ function portraitDock(host,handle){
     const replyChanged=!!bot&&(!lastAnswer||lastAnswer.id!==bot.id||lastAnswer.text!==bot.text);
     if(host){
       if((userChanged&&u.text)||(replyChanged&&bot.text))activity(t);
-      const freshQuestion=!!(userChanged&&u.text&&(!baseline||carryUntil>t||u.live||voiceUi)&&(!bot?.text||voiceUi&&lastAnswer?.id===bot.id&&!replyChanged));
-      checkBusy(freshQuestion,!!(replyChanged&&bot.text),false,bot);
+      const freshQuestion=!!(userChanged&&u.text&&(!baseline||carryUntil>t||u.live||voiceUi)&&
+        (!bot?.text||voiceUi&&(!replyChanged||!baseline&&!bot.final&&t-thinking.spokeAt>.9)));
+      // In integrated voice the first visible clue can be a new assistant
+      // turn, before either the user bubble or the first audible word.
+      const voiceReply=voiceUi&&!baseline&&bot&&lastAnswer?.id!==bot.id&&
+        !bot.final&&!thinking.active&&!thinking.blocked&&t-thinking.spokeAt>.9&&
+        (bot.live||bot.element.closest('[data-turn="assistant"],[data-message-author-role="assistant"]'))&&
+        !signals(document,bot).complete;
+      checkBusy(freshQuestion||!!voiceReply,!!(replyChanged&&bot.text),false,bot);
     }
     if(dialogue&&!baseline){
       if(userChanged&&u.text)dialogue.receive('user',u.id,u.text,t);
@@ -890,13 +900,13 @@ function portraitDock(host,handle){
       if(old.parentNode===document.documentElement||old.parentNode?.matches?.('dialog[open],:fullscreen')){
         old.setAttribute('data-charlie-retired','');
         const version=old.getAttribute('data-charlie-owner');
-        if(['v18','v20','v21','v22','v23','v24','v241','v250','v260','v261','v262','v263'].includes(version)){
+        if(['v18','v20','v21','v22','v23','v24','v241','v250','v260','v261','v262','v263','v264'].includes(version)){
           document.documentElement.removeAttribute('data-charlie-presence-'+version);
           window.dispatchEvent(new Event('charlie-presence-'+version+'-end'));
         }
       }
     }
-    observer.observe(document,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:[...refs,...speakerAttrs,"data-message-id","data-utterance-id","data-turn-id","data-message-status","data-turn-status","data-type","data-label","data-value","alt","data-transcript-final","data-is-streaming","data-is-thinking","data-user-speaking","aria-busy","data-is-final","href","aria-label","aria-selected","title","data-testid","hidden","aria-hidden","aria-pressed","aria-disabled","aria-labelledby","data-state","disabled"]});
+    observer.observe(document,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:[...refs,...speakerAttrs,"data-message-id","data-utterance-id","data-turn-id","data-message-status","data-turn-status","data-type","data-label","data-value","alt","data-transcript-final","data-is-streaming","data-is-thinking","data-voice-state","data-user-speaking","aria-busy","data-is-final","href","aria-label","aria-selected","title","data-testid","hidden","aria-hidden","aria-pressed","aria-disabled","aria-labelledby","data-state","disabled"]});
     scan();
     // SPA history changes can occur while the DOM root is retained.
     if(!lastProbe)lastProbe=setInterval(()=>{
@@ -922,5 +932,5 @@ function portraitDock(host,handle){
   open();
 })();
 
-}catch(e){delete globalThis.__charlieAvatar264;throw e}
+}catch(e){delete globalThis.__charlieAvatar265;throw e}
 })();

@@ -61,7 +61,7 @@ test('Chrome maintient la réflexion puis coupe Charlie sur OFF, même en pleine
           const has=attr=>shadow.querySelector('figure').hasAttribute(attr);
           const sent=render(2510);
           const caption=label.textContent.includes('Réfléchit')&&label.getBoundingClientRect().width>0;
-          window.dispatchEvent(new CustomEvent('charlie-presence-v264-mouth',{detail:JSON.stringify({level:.65,round:.1,spread:.2,formant:.3,hiss:.1})}));
+          window.dispatchEvent(new CustomEvent('charlie-presence-v265-mouth',{detail:JSON.stringify({level:.65,round:.1,spread:.2,formant:.3,hiss:.1})}));
           render(2590);
           const speaking=!has('data-thinking') && label.textContent.includes('Voix');
           render(4900);
@@ -97,8 +97,25 @@ test('Chrome maintient la réflexion puis coupe Charlie sur OFF, même en pleine
           const returned=!has('data-thinking');
           render(57000);
           const staysOff=!has('data-thinking');
+          const orb=document.createElement('button');
+          orb.dataset.testid='voice-mode-orb';orb.dataset.voiceState='listening';
+          orb.textContent='Audio';document.body.append(orb);
+          apply(2,true);render(58000);
+          const voiceIdle=!has('data-thinking');
+          orb.dataset.voiceState='user-speaking';apply(2,true);render(59000);
+          const voiceListen=!has('data-thinking');
+          orb.dataset.voiceState='listening';apply(2,true);render(59250);render(60200);
+          const voiceWait=has('data-thinking')&&label.textContent.includes('Réfléchit');
+          orb.dataset.voiceState='processing';apply(2,true);render(62300);
+          const voiceWork=has('data-thinking');
+          window.dispatchEvent(new CustomEvent('charlie-presence-v265-mouth',{detail:JSON.stringify({level:.61,round:.1,spread:.2,formant:.3,hiss:.1})}));
+          render(62350);
+          const voiceTalk=!has('data-thinking')&&label.textContent.includes('Voix');
+          orb.dataset.voiceState='listening';apply(2,true);render(65000);
+          const voiceQuiet=!has('data-thinking');
+          orb.remove();
           submit.dataset.testid='send-button';
-          render(90000);
+          render(100000);
           const reading=has('data-reading');
           const previous=shadow.host;
           apply(3,false);
@@ -114,7 +131,7 @@ test('Chrome maintient la réflexion puis coupe Charlie sur OFF, même en pleine
           const working=has('data-thinking');
           apply(5,false);
           const offAgain=!shadow.host.isConnected;
-          const checks={vertical,caption,speaking,sustained,done,despiteHistory,smooth,returned,staysOff,reading,off,restored,working,offAgain,soft:sent<idle+.045&&click<idle+.045};
+          const checks={voiceIdle,voiceListen,voiceWait,voiceWork,voiceTalk,voiceQuiet,vertical,caption,speaking,sustained,done,despiteHistory,smooth,returned,staysOff,reading,off,restored,working,offAgain,soft:sent<idle+.045&&click<idle+.045};
           result.textContent=Object.values(checks).every(Boolean)?'passed':JSON.stringify({...checks,idle,sent,click});
         }catch(e){result.textContent=String(e.stack||e)}
       };

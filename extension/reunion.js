@@ -9,7 +9,7 @@
   };
   const question = byId('question'), label = byId('label'), answer = byId('answer'), sources = byId('sources');
   const activity = byId('activity'), lamp = byId('lamp'), canvas = byId('portrait'), fullscreen = byId('fullscreen');
-  const {Avatar, Conversation, Presence, binAssets, makeCanvas, clamp} = globalThis.CharliePerformance264;
+  const {Avatar, Conversation, Presence, binAssets, makeCanvas, clamp} = globalThis.CharliePerformance265;
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const actor = new Presence(Math.floor(Math.random() * 4294967295));
   const dialogue = new Conversation();
@@ -20,10 +20,10 @@
   let sample = null, sampleAt = -10, realAt = -10, stateAt = -10, lastFrame = 0;
   let voice = false, playing = false, muted = false, lastQuestion = null, lastSpeechText = '';
   const now = () => performance.now() / 1000;
-  const reader = new globalThis.CharlieReading264.Reader(now());
-  const thinking = new globalThis.CharlieThinking264.Thinking();
+  const reader = new globalThis.CharlieReading265.Reader(now());
+  const thinking = new globalThis.CharlieThinking265.Thinking();
 
-  const controls = globalThis.CharlieControls264;
+  const controls = globalThis.CharlieControls265;
   const panel = byId('subtitles'), transcript = byId('transcript'), noLines = byId('caption-empty');
   const turnLines = new Map(), history = new Map();
   let latestView=null, retryTimer=0, retryDelay=250, lastContact=0;
@@ -96,7 +96,7 @@
     const fresh = t - stateAt < 2;
     const sound = t - sampleAt < .48 ? sample : null;
     const silenced = fresh && muted;
-    const approximate = fresh && playing && !silenced && t - realAt > (sound ? 2.5 : .85);
+    const approximate = !thinking.active && fresh && playing && !silenced && t - realAt > (sound ? 2.5 : .85);
     const fallback = dialogue.frame(t, dt, silenced || approximate ? null : sound,
       !silenced && ((fresh && voice && !thinking.active) || approximate), approximate);
     const target = t - articulationAt < .24 ? articulation : fallback;

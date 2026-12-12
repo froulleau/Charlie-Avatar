@@ -19,6 +19,8 @@ Sans badge, Charlie attend une mention. La sélection de **Charlie-IA Nov 2026**
 
 De fins filets turquoise apparaissent progressivement sur le front. Le regard suit doucement leur mouvement. La lumière s’estompe en fin de réponse ou quand Charlie prend la parole. La fenêtre de réunion suit le même rythme.
 
+En vocal, Charlie repère la fin de votre intervention et les indicateurs de traitement affichés par ChatGPT. Il peut aussi s’appuyer sur la transcription ou le début visible de la réponse. Le silence seul ne déclenche rien. Si aucun indice n’apparaît avant le son, l’animation peut rester absente. Aucun accès supplémentaire au micro n’est requis.
+
 La réflexion s’arrête quand la réponse est terminée ou quand le bouton d’arrêt laisse de nouveau la place à l’envoi ou au mode vocal. Les indicateurs des anciens messages sont ignorés. Si le texte reste le seul indice disponible, Charlie attend 2,5 secondes de stabilité. Il reprend si la réponse continue.
 
 ## La pause lecture
