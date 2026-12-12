@@ -3,9 +3,9 @@ const assert=require('node:assert/strict');
 require('../extension/reading.js');
 require('../extension/thinking.js');
 require('../extension/performance.js');
-const {Thinking,pose}=global.CharlieThinking265;
-const {Presence,Conversation}=global.CharliePerformance265;
-const {Reader}=global.CharlieReading265;
+const {Thinking,pose}=global.CharlieThinking266;
+const {Presence,Conversation}=global.CharliePerformance266;
+const {Reader}=global.CharlieReading266;
 
 test('le silence et l’ouverture du mode vocal ne déclenchent pas une réflexion',()=>{
   const t=new Thinking();
@@ -318,4 +318,19 @@ test('un simple silence entre deux phrases de Charlie ne rallume rien',()=>{
   assert.ok(t.active);
   t.observe(11,{voice:false});
   assert.equal(t.frame(13),null);
+});
+
+test('en vocal, la lumière disparaît rapidement au premier mouvement de parole, y compris en réunion',()=>{
+  const t=new Thinking(),meeting=new Thinking();
+  t.observe(0,{voice:true,voiceProcessing:true});
+  assert.equal(t.frame(1).strength,1);
+  t.speak(2);
+  meeting.sync(20,t.snapshot(2));
+  for(const [clock,at] of [[t,2],[meeting,20]]){
+    assert.equal(clock.frame(at).working,false);
+    assert.ok(clock.frame(at+.16).strength>.4&&clock.frame(at+.16).strength<.6);
+    assert.equal(clock.frame(at+.35),null);
+  }
+  t.observe(3,{voice:true,voiceProcessing:true,reply:true});
+  assert.equal(t.frame(3.1),null);
 });

@@ -25,17 +25,22 @@ test('Chrome maintient la réflexion puis coupe Charlie sur OFF, même en pleine
       window.onload=async()=>{
         const result=document.querySelector('output');
         try {
-          let frame, message, shadow, ms=1000;
+          let frame, message, shadow, ms=1000, playing=false, jaw=0, workingNow=false;
           const performance={now:()=>ms};
           const chrome={runtime:{id:'local',onConnect:{addListener(){}},
             onMessage:{addListener(cb){message=cb}},
-            sendMessage:async m=>m.charlie==='tab-mode'?{revision:1,mode:true}:{playing:false,muted:false}}};
+            sendMessage:async m=>m.charlie==='tab-mode'?{revision:1,mode:true}:{playing,muted:false}}};
           const requestAnimationFrame=cb=>{frame=cb;return 1};
           const attach=Element.prototype.attachShadow;
           Element.prototype.attachShadow=function(options){shadow=attach.call(this,options);return shadow};
           ${bundle}
           const images=Object.fromEntries(Array.from(document.images,img=>[img.id,img]));
           const key=Object.keys(window).find(k=>/^CharliePerformance[0-9]+$/.test(k));
+          const draw=window[key].Avatar.prototype.draw;
+          window[key].Avatar.prototype.draw=function(pose,speech,reading,thought){
+            jaw=speech.jaw;workingNow=!!thought?.working;
+            return draw.call(this,pose,speech,reading,thought);
+          };
           window[key]={...window[key],binAssets:async()=>images};
           ${read('avatar.js')}
           message({charlie:'apply-tab-mode',state:{revision:2,mode:true}},{id:'local'},()=>{});
@@ -61,7 +66,7 @@ test('Chrome maintient la réflexion puis coupe Charlie sur OFF, même en pleine
           const has=attr=>shadow.querySelector('figure').hasAttribute(attr);
           const sent=render(2510);
           const caption=label.textContent.includes('Réfléchit')&&label.getBoundingClientRect().width>0;
-          window.dispatchEvent(new CustomEvent('charlie-presence-v265-mouth',{detail:JSON.stringify({level:.65,round:.1,spread:.2,formant:.3,hiss:.1})}));
+          window.dispatchEvent(new CustomEvent('charlie-presence-v266-mouth',{detail:JSON.stringify({level:.65,round:.1,spread:.2,formant:.3,hiss:.1})}));
           render(2590);
           const speaking=!has('data-thinking') && label.textContent.includes('Voix');
           render(4900);
@@ -108,14 +113,34 @@ test('Chrome maintient la réflexion puis coupe Charlie sur OFF, même en pleine
           const voiceWait=has('data-thinking')&&label.textContent.includes('Réfléchit');
           orb.dataset.voiceState='processing';apply(2,true);render(62300);
           const voiceWork=has('data-thinking');
-          window.dispatchEvent(new CustomEvent('charlie-presence-v265-mouth',{detail:JSON.stringify({level:.61,round:.1,spread:.2,formant:.3,hiss:.1})}));
+          window.dispatchEvent(new CustomEvent('charlie-presence-v266-mouth',{detail:JSON.stringify({level:.61,round:.1,spread:.2,formant:.3,hiss:.1})}));
           render(62350);
           const voiceTalk=!has('data-thinking')&&label.textContent.includes('Voix');
           orb.dataset.voiceState='listening';apply(2,true);render(65000);
           const voiceQuiet=!has('data-thinking');
+          // A real tab can be audible without exposing any waveform. Keep
+          // processing visible even after sound starts and inspect the jaw.
+          const flush=async()=>{for(let n=0;n<6;n++)await Promise.resolve()};
+          await flush();
+          orb.dataset.voiceState='processing';apply(2,true);render(66200);
+          const tabWait=workingNow&&has('data-thinking');
+          await flush();playing=true;render(66600);await flush();
+          let maxJaw=0,minJaw=1;
+          for(let n=1;n<16;n++){
+            render(66600+n*30);maxJaw=Math.max(maxJaw,jaw);minJaw=Math.min(minJaw,jaw);
+          }
+          const tabTalk=!workingNow&&!has('data-thinking')&&maxJaw-minJaw>.08&&label.textContent.includes('estimé');
+          playing=false;await flush();render(67800);await flush();render(69500);
+          const noRestart=!workingNow&&!has('data-thinking');
+          orb.dataset.voiceState='user-speaking';apply(2,true);render(70000);
+          orb.dataset.voiceState='processing';apply(2,true);render(71000);
+          const textWait=workingNow;
+          partial.querySelector('p').textContent='Voici notre meilleure proposition pour cette réunion.';
+          apply(2,true);render(71060);
+          const textTalk=!workingNow&&!has('data-thinking')&&label.textContent.includes('Transcription');
           orb.remove();
           submit.dataset.testid='send-button';
-          render(100000);
+          render(110000);
           const reading=has('data-reading');
           const previous=shadow.host;
           apply(3,false);
@@ -131,7 +156,7 @@ test('Chrome maintient la réflexion puis coupe Charlie sur OFF, même en pleine
           const working=has('data-thinking');
           apply(5,false);
           const offAgain=!shadow.host.isConnected;
-          const checks={voiceIdle,voiceListen,voiceWait,voiceWork,voiceTalk,voiceQuiet,vertical,caption,speaking,sustained,done,despiteHistory,smooth,returned,staysOff,reading,off,restored,working,offAgain,soft:sent<idle+.045&&click<idle+.045};
+          const checks={tabWait,tabTalk,noRestart,textWait,textTalk,voiceIdle,voiceListen,voiceWait,voiceWork,voiceTalk,voiceQuiet,vertical,caption,speaking,sustained,done,despiteHistory,smooth,returned,staysOff,reading,off,restored,working,offAgain,soft:sent<idle+.045&&click<idle+.045};
           result.textContent=Object.values(checks).every(Boolean)?'passed':JSON.stringify({...checks,idle,sent,click});
         }catch(e){result.textContent=String(e.stack||e)}
       };

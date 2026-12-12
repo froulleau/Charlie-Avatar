@@ -9,7 +9,7 @@
   };
   const question = byId('question'), label = byId('label'), answer = byId('answer'), sources = byId('sources');
   const activity = byId('activity'), lamp = byId('lamp'), canvas = byId('portrait'), fullscreen = byId('fullscreen');
-  const {Avatar, Conversation, Presence, binAssets, makeCanvas, clamp} = globalThis.CharliePerformance265;
+  const {Avatar, Conversation, Presence, binAssets, makeCanvas, clamp} = globalThis.CharliePerformance266;
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const actor = new Presence(Math.floor(Math.random() * 4294967295));
   const dialogue = new Conversation();
@@ -17,13 +17,13 @@
   let portraitImages=null, portraitFrame=0;
   let articulation = null, articulationAt = -10;
   const shape = {jaw:0,round:0,spread:0,seal:1,bite:0,level:0,speaking:false};
-  let sample = null, sampleAt = -10, realAt = -10, stateAt = -10, lastFrame = 0;
+  let sample = null, sampleAt = -10, stateAt = -10, lastFrame = 0;
   let voice = false, playing = false, muted = false, lastQuestion = null, lastSpeechText = '';
   const now = () => performance.now() / 1000;
-  const reader = new globalThis.CharlieReading265.Reader(now());
-  const thinking = new globalThis.CharlieThinking265.Thinking();
+  const reader = new globalThis.CharlieReading266.Reader(now());
+  const thinking = new globalThis.CharlieThinking266.Thinking();
 
-  const controls = globalThis.CharlieControls265;
+  const controls = globalThis.CharlieControls266;
   const panel = byId('subtitles'), transcript = byId('transcript'), noLines = byId('caption-empty');
   const turnLines = new Map(), history = new Map();
   let latestView=null, retryTimer=0, retryDelay=250, lastContact=0;
@@ -96,16 +96,17 @@
     const fresh = t - stateAt < 2;
     const sound = t - sampleAt < .48 ? sample : null;
     const silenced = fresh && muted;
-    const approximate = !thinking.active && fresh && playing && !silenced && t - realAt > (sound ? 2.5 : .85);
-    const fallback = dialogue.frame(t, dt, silenced || approximate ? null : sound,
-      !silenced && ((fresh && voice && !thinking.active) || approximate), approximate);
-    const target = t - articulationAt < .24 ? articulation : fallback;
+    const fallback = dialogue.frame(t, dt, silenced ? null : sound,
+      !silenced && fresh && voice, !silenced && fresh && playing);
+    const target = !silenced && t - articulationAt < .24 ? articulation : fallback;
     // Interpolate compact mouth measurements at the projector's own refresh rate.
     const blend = -Math.expm1(-dt * 31);
     for (const key of ['jaw','round','spread','seal','bite','level']) shape[key] += (target[key] - shape[key]) * blend;
     shape.speaking = target.speaking;
     const speech = shape;
-    // The source tab owns the thought clock, including the end of real speech.
+    // While the source tab is hidden it can stop sending animation frames.
+    // End the local thought on speech even if its last snapshot is still active.
+    if (speech.speaking && thinking.active) thinking.speak(t);
     if (speech.speaking || thinking.active || !connected) reader.active(t);
     const reading=reader.frame(t,motion.matches);
     const thought=connected&&!reading?thinking.frame(t,motion.matches):null;
@@ -237,7 +238,7 @@
       articulation = message; articulationAt = now();
     } else if (message.kind === 'audio') {
       sample = message; sampleAt = now();
-      if (sample.level > .035) { realAt = sampleAt; reader.active(sampleAt); }
+      if (sample.level > .035) reader.active(sampleAt);
     } else if (message.kind === 'state') {
       voice = message.voice; playing = message.playing; muted = message.muted; stateAt = now();
     }

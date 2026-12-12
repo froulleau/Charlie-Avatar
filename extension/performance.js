@@ -1,6 +1,6 @@
 (()=> {
 'use strict';
-if(globalThis.CharliePerformance265)return;
+if(globalThis.CharliePerformance266)return;
 const clamp=(v,lo=0,hi=1)=>Math.max(lo,Math.min(hi,v));
 const ease=v=>{v=clamp(v);return v*v*(3-2*v)};
 const follow=(a,b,dt,speed)=>a+(b-a)*(-Math.expm1(-speed*dt));
@@ -279,8 +279,8 @@ class Avatar{
     this.mouth=new Articulation(images.articulation,makeCanvas);
   }
   draw(a,s,r=null,f=null){
-    const reading=globalThis.CharlieReading265;
-    const thinking=globalThis.CharlieThinking265;
+    const reading=globalThis.CharlieReading266;
+    const thinking=globalThis.CharlieThinking266;
     if(r)f=null;
     if(f){
       a=thinking.pose(a,f);
@@ -346,21 +346,31 @@ class Avatar{
 
 const normalise=s=>s.toLocaleLowerCase('fr').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();
 class Conversation{
-  constructor(){this.score=new SpeechScore();this.answerId=null;this.hadVoice=false;this.changed=0}
-  receive(role,id,text,t){
-    if(role==='user'){
-      this.score.reset();this.answerId=null;this.hadVoice=false;return;
-    }
-    if(this.answerId!==id){this.score.reset();this.hadVoice=false;this.changed=t}
-    this.answerId=id;this.score.set(text,t);
+  constructor(){
+    this.score=new SpeechScore();
+    this.lastReal=-Infinity;
+    this.close();
+  }
+  receive(role,id,text,t,voice=true){
+    if(role==='user'){this.close();return}
+    if(this.answerId!==id){this.close();this.changed=t}
+    this.answerId=id;this.voiceText=voice;this.score.set(text,t);
   }
   frame(t,dt,input,voiceUI,tabPlaying=false){
-    if(input?.level>.035)this.hadVoice=true;
-    const useCaptions=voiceUI&&this.answerId!==null;
-    const staleSilence=useCaptions&&input&&!this.hadVoice&&t-this.changed>.7;
-    return this.score.frame(t,dt,staleSilence?null:input,useCaptions,tabPlaying);
+    // Speech detection must not depend on the thinking animation. The tab
+    // can be audible even when a capture stream delivers only zeroes.
+    if(input?.level>.033){this.lastReal=t;this.hadVoice=true}
+    const recent=t-this.lastReal<(input?1.2:.85);
+    const estimate=tabPlaying&&!recent;
+    if(tabPlaying)this.hadPlayback=true;
+    const captions=voiceUI&&this.voiceText&&!this.hadVoice&&!this.hadPlayback;
+    const stale=captions&&!recent&&t-this.changed>.45;
+    return this.score.frame(t,dt,estimate||stale?null:input,captions||estimate,estimate);
   }
-  close(){this.score.reset()}
+  close(){
+    this.score.reset();this.answerId=null;this.changed=0;
+    this.hadVoice=false;this.hadPlayback=false;this.voiceText=false;
+  }
 }
 
 
@@ -378,5 +388,5 @@ class Conversation{
     return assetPromise;
   }
 
-globalThis.CharliePerformance265=Object.freeze({Avatar,Conversation,Presence,clamp,normalise,makeCanvas,binAssets});
+globalThis.CharliePerformance266=Object.freeze({Avatar,Conversation,Presence,clamp,normalise,makeCanvas,binAssets});
 })();

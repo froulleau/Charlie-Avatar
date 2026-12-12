@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  if(globalThis.CharlieThinking265) return;
+  if(globalThis.CharlieThinking266) return;
   const clamp=x=>Math.min(1,Math.max(0,x));
   const ease=x=>(x=clamp(x),x*x*(3-2*x));
   const bell=(x,start,duration)=>Math.sin(Math.PI*clamp((x-start)/duration))**2;
@@ -41,6 +41,11 @@
     '[data-voice-state="thinking"]','[data-voice-state="processing"]',
     '[data-testid*="voice" i]:is([data-state="thinking"],[data-state="processing"])',
     '[role="status"]:is([aria-label="Thinking" i],[aria-label="Réflexion en cours" i])'
+  ].join(',');
+  const output=[
+    '[data-voice-state="speaking"]','[data-voice-state="assistant-speaking"]',
+    '[data-testid="voice-assistant-speaking"]','[data-assistant-speaking="true"]',
+    '[data-testid*="voice" i]:is([data-state="assistant-speaking"],[data-state="speaking"])'
   ].join(',');
   const listening=[
     '[data-user-speaking="true"]','[data-testid="voice-user-speaking"]',
@@ -100,7 +105,7 @@
     // A real Stop control has priority over an early footer. A leftover
     // spinner on a finished response never overrides the final actions.
     const voiceProcessing=visible(processing);
-    return {stop,ready,complete,voiceProcessing,listening:visible(listening),
+    return {stop,ready,complete,voiceProcessing,output:visible(output),listening:visible(listening),
       generating:stop || voiceProcessing || (!complete && visible(generating))};
   }
 
@@ -242,14 +247,15 @@
       const ended=this.end!==null;
       const exit=ended?Math.max(0,t-this.end):0;
       const duration=ended?this.end-this.start:age;
-      if(ended && (reduced || exit>=1.45))return null;
+      const fade=this.vocal ? .32 : 1.45;
+      if(ended && (reduced || exit>=fade))return null;
       // Freeze the entry envelope at completion. A short answer therefore
       // fades from its actual brightness instead of triggering a late flash.
       // Short vocal waits need a quicker ramp, with the same peak brightness.
       const rise=clamp(duration/.72);
       const k=reduced?1:this.vocal?rise**3*(10+rise*(6*rise-15)):ease(duration/1.35);
-      const strength=k*(1-ease(exit/1.45));
-      const pulse=ended&&this.success?k*bell(exit,0,1.35):0;
+      const strength=k*(1-ease(exit/fade));
+      const pulse=ended&&this.success&&!this.vocal?k*bell(exit,0,1.35):0;
       const s=reduced?1.2:age;
       const second=ease((s-3.1)/2.4);
       const scan=.59*Math.cos((s-1)*.66)+.12*Math.sin(s*1.63);
@@ -329,5 +335,5 @@
     glow(c,258,28,21,'82,236,237',.24+.14*f.breath);
     c.restore();
   }
-  globalThis.CharlieThinking265=Object.freeze({Thinking,signals,pose,lights,isStop});
+  globalThis.CharlieThinking266=Object.freeze({Thinking,signals,pose,lights,isStop});
 })();

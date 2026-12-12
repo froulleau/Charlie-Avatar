@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const api = globalThis.CharlieMeeting265;
+  const api = globalThis.CharlieMeeting266;
   if (api.MeetingHost) return;
 
   function words(text) {

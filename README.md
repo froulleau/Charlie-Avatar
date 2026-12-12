@@ -21,6 +21,8 @@ De fins filets turquoise apparaissent progressivement sur le front. Le regard su
 
 En vocal, Charlie repère la fin de votre intervention et les indicateurs de traitement affichés par ChatGPT. Il peut aussi s’appuyer sur la transcription ou le début visible de la réponse. Le silence seul ne déclenche rien. Si aucun indice n’apparaît avant le son, l’animation peut rester absente. Aucun accès supplémentaire au micro n’est requis.
 
+Quand Charlie parle, l’animation des lèvres prend la priorité sur la réflexion. Si le signal audio précis manque, le portrait et la projection utilisent l’indicateur de lecture de l’onglet ou la transcription vocale pour estimer les mouvements. La synchronisation est alors approximative.
+
 La réflexion s’arrête quand la réponse est terminée ou quand le bouton d’arrêt laisse de nouveau la place à l’envoi ou au mode vocal. Les indicateurs des anciens messages sont ignorés. Si le texte reste le seul indice disponible, Charlie attend 2,5 secondes de stabilité. Il reprend si la réponse continue.
 
 ## La pause lecture
