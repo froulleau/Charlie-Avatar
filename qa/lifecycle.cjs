@@ -62,7 +62,7 @@ async function run(){
           label:root?.querySelector('small')?.textContent,
           controls:root?.querySelectorAll('[data-control]').length};
       }});
-      return {...entry.result,badge:await chrome.action.getBadgeText({tabId})};
+      return {...entry.result,audible:(await chrome.tabs.get(tabId)).audible,badge:await chrome.action.getBadgeText({tabId})};
     },{tabId,control});
     const expect=(fn,name,ms)=>until(()=>inspect(),fn,name,ms);
     const live=s=>s.count===1&&s.badge==='ON'&&s.controls===2&&!!s.label&&!/Chargement|Recharge/.test(s.label);
@@ -129,7 +129,13 @@ async function run(){
       },k);
       await wait(900);assert.ok(speaking(await inspect()),'audio priority');
       await tone(0);await expect(thinking,'silent work '+k);
-      await wait(1500);assert.ok(thinking(await inspect()),'sustained work');
+      const trace=[];
+      for(let n=0;n<12;n++){
+        await wait(240);
+        const point=await inspect();
+        trace.push([point.label,point.audible,point.thinking]);
+      }
+      assert.ok(trace.every(row=>row[2]),'sustained work '+JSON.stringify(trace));
       await tone(.12);await expect(speaking,'voice resumes '+k);
       await p.evaluate(()=>document.querySelector('#work').remove());
       await turn('a'+index,'assistant','A'+index);
