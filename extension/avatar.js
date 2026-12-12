@@ -900,7 +900,9 @@ function portraitDock(host,handle){
     if(evidence==='turn'||evidence==='route')remember(path);
     if(evidence==='selection'){choicePath=path;remember(path)}
     threadSeen=(meeting.active&&meeting.path===path)||!!evidence||remembered(path)||choicePath===path||manualPath===path;
-    if(mode===null&&threadSeen)enableMode(false);
+    // Wait for the saved tab preference before acting on an old conversation.
+    // The initial read schedules a scan, explicit input remains available.
+    if(modeRevision>=0&&mode===null&&threadSeen)enableMode(false);
     if(host && (voiceUi || meeting.active)){
       const surfaces=transcriptSurfaces(nodes);
       if(meeting.active)meeting.capture(surfaces);
