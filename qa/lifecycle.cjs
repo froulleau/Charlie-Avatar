@@ -26,7 +26,11 @@ async function until(get,test,label,timeout=6500){
 async function run(){
   const context=await chromium.launchPersistentContext('',{
     channel:'chromium',headless:process.platform==='win32',viewport:{width:1360,height:840},serviceWorkers:'allow',
-    args:['--use-fake-device-for-media-stream','--allow-loopback-in-peer-connection','--disable-extensions-except='+extension,'--load-extension='+extension,
+    // The isolated macOS runner cannot resolve its own multicast .local
+    // candidates. Only the two in-process peers see the addresses. This
+    // profile has no real pages, ICE servers, device access or remote calls.
+    args:[...(process.platform==='darwin'?['--disable-features=WebRtcHideLocalIpsWithMdns']:[]),
+      '--use-fake-device-for-media-stream','--allow-loopback-in-peer-connection','--disable-extensions-except='+extension,'--load-extension='+extension,
       '--autoplay-policy=no-user-gesture-required','--disable-background-timer-throttling',
       '--disable-renderer-backgrounding','--disable-backgrounding-occluded-windows']
   });
