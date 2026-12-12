@@ -255,6 +255,7 @@ function portraitDock(host,handle){
   function audible(t){
     activity(t);
     thinking.speak(t);
+    busy=false; // Speech owns the idle clock, even across a suspended frame.
     sendThought(t);
   }
   function activity(t=time()){
