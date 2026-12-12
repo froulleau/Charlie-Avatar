@@ -1,0 +1,63 @@
+name: Valider Charlie pour le Chrome Web Store
+run-name: Validation de Charlie ${{ inputs.version }} par @${{ github.actor }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Je valide l’envoi à Google de cette version majeure (ex. 3.0)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: charlie-chrome-web-store
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      APPROVAL: ${{ inputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Vérifier la validation et récupérer la version de test
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          version=$(python3 scripts/store.py version)
+          gh release view "v$version" --json isDraft,isPrerelease | jq -e '.isDraft == false and .isPrerelease == false'
+          gh release download "v$version" --pattern "Charlie-$version.zip" --dir validated
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Tester Charlie et préparer le ZIP Store
+        run: |
+          python3 -m unittest discover -s tests -p 'test_*.py'
+          python3 scripts/build.py
+      - name: Autoriser la publication avec un jeton temporaire
+        id: auth
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          workload_identity_provider: ${{ vars.CWS_PROVIDER }}
+          service_account: ${{ vars.CWS_SERVICE_ACCOUNT }}
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/chromewebstore
+          create_credentials_file: false
+          export_environment_variables: false
+      - name: Comparer les archives et envoyer la version validée pour examen
+        env:
+          CWS_TOKEN: ${{ steps.auth.outputs.access_token }}
+          CWS_PUBLISHER_ID: ${{ vars.CWS_PUBLISHER_ID }}
+          CWS_ITEM_ID: ${{ vars.CWS_ITEM_ID }}
+        run: python3 scripts/store.py submit
