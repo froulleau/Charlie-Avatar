@@ -212,16 +212,25 @@ async function run(){
     await pop.locator('[data-control=captions]').click();
     await pop.locator('#subtitles').waitFor({state:'hidden',timeout:6000});
     pass('meeting window, no history, partial captions, reply, CC on/off');
-    // A previous research tool remains mounted while a different reply
-    // completes. Keep a second ambiguous activity marker on the thread.
+    // First settle the preceding synthetic turn. Its text arrived without
+    // a final marker, so the normal handoff grace period may still be running.
+    await expect(idle,'settle previous answer');
+    await p.evaluate(()=>{
+      document.querySelector('#mode').dataset.testid='voice-mode-unmute';
+    });
+    await wait(900);
+    await expect(idle,'voice baseline');
+    // Only change one thing: a tool from a previous assistant reply returns.
     await p.evaluate(()=>{
       const indicator=document.createElement('span');
       indicator.dataset.toolStatus='running';
       document.querySelector('#a4').parentElement.append(indicator);
-      document.querySelector('#mode').dataset.testid='voice-mode-unmute';
     });
-    await wait(1800);
-    assert.ok(idle(await inspect()),'old tool belongs to a different answer');
+    for(let i=0;i<8;i++){
+      await wait(250);
+      const state=await inspect();
+      assert.ok(idle(state),'old tool belongs to a different answer '+JSON.stringify(state));
+    }
     await p.evaluate(()=>document.querySelector('#current').setAttribute('aria-busy','true'));
     await expect(thinking,'active conversation during voice');
     await pop.waitForFunction(()=>document.querySelector('#activity').textContent.includes('réfléchit'),null,{timeout:6000});
