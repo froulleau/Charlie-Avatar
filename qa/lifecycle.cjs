@@ -210,8 +210,14 @@ async function run(){
     pass('text execution, intermediate footer, stop on completion');
     await p.emulateMedia({reducedMotion:'reduce'});
     await p.setViewportSize({width:822,height:705});
+    // A residual spinner on a finished turn must *not* restart the avatar.
     await p.evaluate(()=>document.querySelector('#current').setAttribute('aria-busy','true'));
+    await wait(1200);
+    assert.ok(idle(await inspect()),'reduced motion reopened a completed answer');
+    // Start the next exchange with its own question.
+    await turn('u-reduced','user','Q reduced');
     await expect(thinking,'reduced');
+    await wait(2700);assert.ok(thinking(await inspect()),'reduced work not sustained');
     await p.evaluate(()=>document.querySelector('#current').removeAttribute('aria-busy'));
     await expect(idle,'returned');
     pass('reduced motion, resize, end of processing');
