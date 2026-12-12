@@ -165,7 +165,7 @@
       this.answered=false;this.blocked=false;this.hold=0;this.resumable=false;
       this.quietUntil=0;this.spokeAt=-Infinity;
       this.userSpeaking=false;this.vocal=false;this.voiceProcessing=false;
-      this.task=false;this.cancelledTask=false;
+      this.task=false;this.cancelledTask=false;this.previousFooter=false;
       this.retryAt=Infinity;
       this.sawStop=false;this.sawProgress=false;this.wasBusy=false;this.settled=false;
       this.idleSince=null;
@@ -190,6 +190,10 @@
     }
     observe(t,{generating=false,task=false,listening=false,question=false,reply=false,voice,voiceProcessing=false,cancel=false,complete=false,stop=false,ready=false}={}){
       this.retryAt=Infinity;
+      // A submit event can precede insertion of the new user message.
+      // Ignore the old answer's footer until it leaves or a new answer arrives.
+      if(question)this.previousFooter=complete&&!reply;
+      if(reply||!complete||cancel)this.previousFooter=false;
       if(!task||question)this.cancelledTask=false;
       if(cancel&&task)this.cancelledTask=true;
       this.task=task&&!this.cancelledTask&&!listening;
@@ -218,7 +222,7 @@
       // In text mode, a finished reply and a ready composer are a handoff.
       // Check this before the task branch can renew its hold on every frame.
       // During a call the composer can remain available through a tool run.
-      if(voice===false && complete && ready && !question && !stop && !voiceProcessing){
+      if(voice===false && complete && ready && !this.previousFooter && !question && !stop && !voiceProcessing){
         this.task=false;this.settled=true;this.resumable=false;
         this.blocked=false;this.quietUntil=0;this.idleSince=null;
         this.finish(t,true);return;

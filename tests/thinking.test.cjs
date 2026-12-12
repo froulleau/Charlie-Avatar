@@ -429,3 +429,13 @@ test('la fin de transcription vocale et les actions précédentes ne bloquent pa
   t.observe(18,{...state,voice:false,question:true});
   assert.ok(t.active);
 });
+
+test('un nouvel envoi reste en attente si le pied de la réponse précédente est encore affiché',()=>{
+  const t=new Thinking();
+  const old={voice:false,ready:true,complete:true};
+  t.observe(0,{...old,question:true});
+  t.observe(2,old);
+  assert.ok(t.active);
+  t.observe(3,{...old,task:true,reply:true});
+  assert.equal(t.active,false);
+});
