@@ -369,7 +369,14 @@ class Conversation{
   }
   receive(role,id,text,t,voice=true){
     if(role==='user'){this.close();return}
-    if(this.answerId!==id){this.close();this.changed=t}
+    if(this.answerId!==id){
+      // A server-assigned message ID can arrive *after* the audio. Keep
+      // evidence of actual playback for this turn through that change of ID.
+      const measured=this.hadVoice&&t-this.lastReal<3;
+      const played=this.hadPlayback&&t-this.lastPlaying<3;
+      this.close();this.changed=t;
+      this.hadVoice=measured;this.hadPlayback=played;
+    }
     this.answerId=id;this.voiceText=voice;this.score.set(text,t);
   }
   frame(t,dt,input,voiceUI,tabPlaying=false){
@@ -378,7 +385,7 @@ class Conversation{
     if(input?.level>.033){this.lastReal=t;this.hadVoice=true}
     const recent=t-this.lastReal<(input?1.2:.85);
     const estimate=tabPlaying&&!recent;
-    if(tabPlaying)this.hadPlayback=true;
+    if(tabPlaying){this.hadPlayback=true;this.lastPlaying=t}
     const captions=voiceUI&&this.voiceText&&!this.hadVoice&&!this.hadPlayback;
     const stale=captions&&!recent&&t-this.changed>.45;
     return this.score.frame(t,dt,estimate||stale?null:input,captions||estimate,estimate);

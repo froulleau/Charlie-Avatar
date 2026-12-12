@@ -96,6 +96,26 @@ async function run(){
     await chip();await expect(live,'skill ID without @');
     await p.reload();await expect(live,'ON persisted');
     pass('ON/OFF, reload, explicit skill without @, unique portrait');
+    for(const side of ['left','right']){
+      const box=await p.locator('[data-charlie-owner]').boundingBox();
+      await p.mouse.move(box.x+box.width*.4,box.y+box.height*.5);
+      await p.mouse.down();
+      await p.mouse.move(side==='left'?90:1260,400,{steps:10});
+      await p.mouse.up();
+      await until(()=>p.locator('html').getAttribute('data-charlie-side'),v=>v===side,'drag '+side);
+    }
+    await p.evaluate(()=>{
+      history.replaceState({},'','/');
+      document.getElementById('chat').replaceChildren();
+    });
+    await wait(850);
+    await p.evaluate(()=>history.pushState({},'','/c/qa'));
+    await turn('u0','user','Q0');
+    await turn('a0','assistant','A0');
+    await wait(3300);
+    assert.ok(live(await inspect()),'first new thread');
+    await p.reload();await expect(live,'reload after first thread');
+    pass('drag across both sides, first exchange, URL change and reload');
     const second=await context.newPage();
     await second.goto('https://chatgpt.com/c/qa-other');
     await wait(1000);
@@ -140,9 +160,48 @@ async function run(){
       await p.evaluate(()=>document.querySelector('#work').remove());
       await turn('a'+index,'assistant','A'+index);
       await tone(0);await expect(idle,'end '+k);
-      await wait(1050);assert.ok(idle(await inspect()),'no rebound');
+      for(let n=0;n<12;n++){
+        await wait(240);
+        const quiet=await inspect();
+        assert.ok(idle(quiet),'no rebound '+k+' '+JSON.stringify(quiet));
+      }
       pass('voice '+lang+' muted='+mute+' signal='+k+' speech → work → speech → idle');
     }
+    // Keep the receiver live through a silent search. No dials to external
+    // signalling services, no microphone, no connection to the sound device.
+    await p.evaluate(async()=>{
+      await window.sound.close();
+      document.querySelector('#mode').dataset.testid='voice-mode-unmute';
+      const ctx=new AudioContext(),osc=ctx.createOscillator(),gain=ctx.createGain();
+      const dest=ctx.createMediaStreamDestination();
+      osc.connect(gain);gain.connect(dest);
+      osc.frequency.value=560;gain.gain.value=.18;osc.start();
+      const a=new RTCPeerConnection({iceServers:[]}),b=new RTCPeerConnection({iceServers:[]});
+      window.gain=gain;window.sound=ctx;window.localCall=[a,b];
+      async function exchange(sender,receiver,sdp){
+        const done=new Promise((resolve,reject)=>{
+          const timeout=setTimeout(()=>reject(new Error('ICE timeout')),9000);
+          sender.onicecandidate=e=>{if(!e.candidate){clearTimeout(timeout);resolve()}};
+        });
+        await sender.setLocalDescription(sdp);await done;
+        await receiver.setRemoteDescription(sender.localDescription);
+      }
+      a.addTrack(dest.stream.getAudioTracks()[0],dest.stream);
+      await ctx.resume();
+      await exchange(a,b,await a.createOffer());
+      await exchange(b,a,await b.createAnswer());
+    });
+    await expect(speaking,'WebRTC output',10000);
+    await p.evaluate(()=>document.querySelector('#current').setAttribute('aria-busy','true'));
+    await tone(0);await expect(thinking,'WebRTC processing');
+    await wait(3200);assert.ok(thinking(await inspect()),'silent RTC track');
+    await tone(.18);await expect(speaking,'WebRTC resumes');
+    await p.evaluate(()=>{
+      document.querySelector('#current').removeAttribute('aria-busy');
+      window.localCall.forEach(peer=>peer.close());
+    });
+    await expect(idle,'WebRTC close');
+    pass('loopback WebRTC, live silent track, processing and answer');
     await p.evaluate(async()=>{
       await window.sound.close();
       document.querySelector('#mode').dataset.testid='stop-button';

@@ -5,7 +5,28 @@ on:
 permissions:
   contents: read
 jobs:
+  archive:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: python3 -m unittest discover -s tests -p "test_*.py"
+      - run: python3 scripts/build.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: qa-zip
+          path: |
+            dist/Charlie-*.zip
+            !dist/*-Chrome-Web-Store.zip
+          retention-days: 2
+          if-no-files-found: error
   recette:
+    needs: archive
     strategy:
       fail-fast: false
       matrix:
@@ -22,12 +43,15 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python -m unittest discover -s tests -p "test_*.py"
-      - run: python scripts/build.py
+      - uses: actions/download-artifact@v4
+        with:
+          name: qa-zip
+          path: dist
       - name: Tester le ZIP décompressé dans Chromium
         shell: bash
         run: |
           set -euo pipefail
+          python -c "import hashlib,glob;print('TEST SHA256',hashlib.sha256(open(glob.glob('dist/*.zip')[0],'rb').read()).hexdigest())"
           version=$(node -p 'require("./extension/manifest.json").version')
           python -m zipfile -e "dist/Charlie-$version.zip" qa/unpacked
           npm install --no-save --no-package-lock --no-audit --no-fund --ignore-scripts playwright@1.56.1

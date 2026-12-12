@@ -64,3 +64,14 @@ test('la fin mesurée de la parole prime sur le témoin sonore qui tarde à disp
   assert.equal(meter.update(5,true),false);
   assert.ok(meter.update(8,true));
 });
+
+test('une transcription identifiée après la dernière syllabe ne rejoue pas le son',()=>{
+  const d=new Conversation();
+  d.receive('user',1,'Question',0);
+  assert.ok(d.frame(1,.03,sample(.5),true).speaking);
+  d.receive('assistant',2,'Une réponse tardive dans le fil',1.14);
+  for(const t of [1.4,2.4,3.8])assert.equal(d.frame(t,.03,sample(0),true).speaking,false);
+  d.receive('user',3,'Suite',4);
+  d.receive('assistant',4,'Nouvelle réponse',4.2);
+  assert.ok(d.frame(5,.03,sample(0),true).speaking);
+});
