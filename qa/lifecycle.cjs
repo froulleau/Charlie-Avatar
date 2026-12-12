@@ -25,8 +25,8 @@ async function until(get,test,label,timeout=6500){
 }
 async function run(){
   const context=await chromium.launchPersistentContext('',{
-    channel:'chromium',headless:process.platform!=='linux',viewport:{width:1360,height:840},serviceWorkers:'allow',
-    args:['--allow-loopback-in-peer-connection','--disable-extensions-except='+extension,'--load-extension='+extension,
+    channel:'chromium',headless:process.platform==='win32',viewport:{width:1360,height:840},serviceWorkers:'allow',
+    args:['--use-fake-device-for-media-stream','--allow-loopback-in-peer-connection','--disable-extensions-except='+extension,'--load-extension='+extension,
       '--autoplay-policy=no-user-gesture-required','--disable-background-timer-throttling',
       '--disable-renderer-backgrounding','--disable-backgrounding-occluded-windows']
   });
@@ -214,6 +214,13 @@ async function run(){
     await p.evaluate(()=>{history.pushState({},'','/c/new');document.querySelector('#chat').replaceChildren()});
     await wait(3000);assert.ok(idle(await inspect()));
     await p.evaluate(()=>document.querySelector('#current').href='/c/new');
+    for(let i=0;i<5;i++){
+      await flip();await expect(off,'off '+i);
+      await flip();await expect(live,'on '+i);
+    }
+    await flip();await wait(31000);assert.ok(off(await inspect()));
+    pass('meeting ends on OFF, skill, navigation, 5 toggles, no reading on OFF');
+    await flip();await expect(live,'RTC portrait');
     // Keep the receiver live through a silent search. No dials to external
     // signalling services, no microphone, only the received stream plays in the test browser.
     await p.evaluate(async()=>{
@@ -225,13 +232,23 @@ async function run(){
       osc.frequency.value=560;gain.gain.value=.18;osc.start();
       const a=new RTCPeerConnection({iceServers:[]}),b=new RTCPeerConnection({iceServers:[]});
       window.gain=gain;window.sound=ctx;window.localCall=[a,b];
+      // Forward each local ICE event after both peers have descriptions.
+      // No STUN/TURN server, no user media, never log any candidate addresses.
+      const counts=window.iceCounts=[0,0];
+      const candidates=[[],[]];
+      for(const [i,sender] of [a,b].entries()){
+        const receiver=i? a:b;
+        sender.onicecandidate=event=>{
+          if(!event.candidate)return;
+          counts[i]++;
+          if(receiver.remoteDescription)receiver.addIceCandidate(event.candidate);
+          else candidates[i].push(event.candidate);
+        };
+      }
       async function exchange(sender,receiver,sdp){
-        const done=new Promise((resolve,reject)=>{
-          const timeout=setTimeout(()=>reject(new Error('ICE timeout')),9000);
-          sender.onicecandidate=e=>{if(!e.candidate){clearTimeout(timeout);resolve()}};
-        });
-        await sender.setLocalDescription(sdp);await done;
-        await receiver.setRemoteDescription(sender.localDescription);
+        await sender.setLocalDescription(sdp);
+        await receiver.setRemoteDescription(sdp);
+        for(const candidate of candidates[sender===a?0:1])await receiver.addIceCandidate(candidate);
       }
       const output=window.remoteAudio=new Audio();
       document.body.append(output);
@@ -245,7 +262,7 @@ async function run(){
     const incoming=()=>p.evaluate(async()=>{
       const peer=window.localCall[1];
       const stats=[...(await peer.getStats()).values()].find(x=>x.type==='inbound-rtp'&&x.kind==='audio');
-      return {state:peer.connectionState,packets:stats?.packetsReceived,energy:stats?.totalAudioEnergy};
+      return {state:peer.connectionState,ice:peer.iceConnectionState,gathering:peer.iceGatheringState,counts:window.iceCounts,packets:stats?.packetsReceived,energy:stats?.totalAudioEnergy};
     });
     await until(incoming,s=>s.state==='connected'&&s.packets>5&&s.energy>0,'no inbound audio',10000);
     await expect(speaking,'WebRTC output',10000);
@@ -262,12 +279,7 @@ async function run(){
     await expect(idle,'WebRTC close');
     pass('loopback WebRTC, live silent track, processing and answer');
     await p.evaluate(()=>window.sound.close());
-    for(let i=0;i<5;i++){
-      await flip();await expect(off,'off '+i);
-      await flip();await expect(live,'on '+i);
-    }
-    await flip();await wait(31000);assert.ok(off(await inspect()));
-    pass('meeting ends on OFF, skill, navigation, 5 toggles, no reading on OFF');
+    await flip();await expect(off,'OFF after WebRTC');
     assert.deepEqual(errors,[]);
     pass('no uncaught page errors');
   }finally{await context.close()}

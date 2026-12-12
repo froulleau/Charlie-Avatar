@@ -17,6 +17,7 @@ jobs:
           node-version: '22'
       - run: python3 -m unittest discover -s tests -p "test_*.py"
       - run: python3 scripts/build.py
+      - run: node qa/receiver.cjs
       - uses: actions/upload-artifact@v4
         with:
           name: qa-zip
