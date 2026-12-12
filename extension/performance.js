@@ -1,6 +1,6 @@
 (()=> {
 'use strict';
-if(globalThis.CharliePerformance262)return;
+if(globalThis.CharliePerformance263)return;
 const clamp=(v,lo=0,hi=1)=>Math.max(lo,Math.min(hi,v));
 const ease=v=>{v=clamp(v);return v*v*(3-2*v)};
 const follow=(a,b,dt,speed)=>a+(b-a)*(-Math.expm1(-speed*dt));
@@ -279,8 +279,8 @@ class Avatar{
     this.mouth=new Articulation(images.articulation,makeCanvas);
   }
   draw(a,s,r=null,f=null){
-    const reading=globalThis.CharlieReading262;
-    const thinking=globalThis.CharlieThinking262;
+    const reading=globalThis.CharlieReading263;
+    const thinking=globalThis.CharlieThinking263;
     if(r)f=null;
     if(f){
       a=thinking.pose(a,f);
@@ -299,8 +299,6 @@ class Avatar{
     }
     c.fillStyle=this.bg;c.fillRect(0,0,w,h);
     c.save();c.translate(w/2-256*scale,h-504*scale);c.scale(scale,scale);
-    // Keep the crown below the fixed controls on narrow ChatGPT windows.
-    if(f && this.clearance)c.translate(0,this.clearance*f.settle);
     if(r)this.book.light(c,r);
     c.save();c.translate(256+a.x*.52,509);c.rotate(a.bodyTilt);
     c.scale(1.12+a.expand,1.04+a.lift/235);c.drawImage(this.images.body,-256,-248,512,253);c.restore();
@@ -380,5 +378,5 @@ class Conversation{
     return assetPromise;
   }
 
-globalThis.CharliePerformance262=Object.freeze({Avatar,Conversation,Presence,clamp,normalise,makeCanvas,binAssets});
+globalThis.CharliePerformance263=Object.freeze({Avatar,Conversation,Presence,clamp,normalise,makeCanvas,binAssets});
 })();

@@ -49,13 +49,19 @@ test('Chrome maintient la réflexion puis coupe Charlie sur OFF, même en pleine
             return bright/(pixels.length/4);
           };
           const idle=render(1010);
+          const icons=Array.from(shadow.querySelectorAll('.controls button'));
+          const [top,bottom]=icons.map(b=>b.getBoundingClientRect());
+          const face=canvas.getBoundingClientRect();
+          const vertical=icons.map(b=>b.dataset.control).join(',')==='meeting,captions' &&
+            top.width>=24 && top.left===bottom.left && top.bottom<=bottom.top &&
+            top.left>=face.right && bottom.right<=innerWidth && face.width>=90;
           const editor=document.querySelector('textarea');
           editor.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));
           const apply=(revision,mode)=>message({charlie:'apply-tab-mode',state:{revision,mode}},{id:'local'},()=>{});
           const has=attr=>shadow.querySelector('figure').hasAttribute(attr);
           const sent=render(2510);
           const caption=label.textContent.includes('Réfléchit')&&label.getBoundingClientRect().width>0;
-          window.dispatchEvent(new CustomEvent('charlie-presence-v262-mouth',{detail:JSON.stringify({level:.65,round:.1,spread:.2,formant:.3,hiss:.1})}));
+          window.dispatchEvent(new CustomEvent('charlie-presence-v263-mouth',{detail:JSON.stringify({level:.65,round:.1,spread:.2,formant:.3,hiss:.1})}));
           render(2590);
           const speaking=!has('data-thinking') && label.textContent.includes('Voix');
           render(4900);
@@ -69,7 +75,30 @@ test('Chrome maintient la réflexion puis coupe Charlie sur OFF, même en pleine
           document.querySelector('main').append(article);
           apply(2,true);render(47000);
           const done=!has('data-thinking');
-          render(81000);
+          const submit=document.querySelector('form button');
+          submit.click();
+          submit.dataset.testid='stop-button';
+          apply(2,true);render(50000);
+          const despiteHistory=has('data-thinking');
+          article.dataset.isThinking='true';
+          const user=document.createElement('article');
+          user.dataset.turn='user';user.textContent='Une autre question';
+          document.querySelector('main').append(user);
+          apply(2,true);render(52000);
+          const partial=document.createElement('article');
+          partial.dataset.turn='assistant';
+          partial.innerHTML='<div data-message-author-role="assistant"><p class="markdown">Nouveau texte sans barre d’actions</p></div>';
+          document.querySelector('main').append(partial);
+          apply(2,true);render(53000);
+          submit.dataset.testid='composer-speech-button';
+          apply(2,true);render(53200);
+          const smooth=has('data-thinking');
+          render(53600);
+          const returned=!has('data-thinking');
+          render(57000);
+          const staysOff=!has('data-thinking');
+          submit.dataset.testid='send-button';
+          render(90000);
           const reading=has('data-reading');
           const previous=shadow.host;
           apply(3,false);
@@ -85,14 +114,14 @@ test('Chrome maintient la réflexion puis coupe Charlie sur OFF, même en pleine
           const working=has('data-thinking');
           apply(5,false);
           const offAgain=!shadow.host.isConnected;
-          const checks={caption,speaking,sustained,done,reading,off,restored,working,offAgain,soft:sent<idle+.045&&click<idle+.045};
+          const checks={vertical,caption,speaking,sustained,done,despiteHistory,smooth,returned,staysOff,reading,off,restored,working,offAgain,soft:sent<idle+.045&&click<idle+.045};
           result.textContent=Object.values(checks).every(Boolean)?'passed':JSON.stringify({...checks,idle,sent,click});
         }catch(e){result.textContent=String(e.stack||e)}
       };
       </script>`);
     const run=spawnSync(chrome,['--headless','--disable-gpu','--no-first-run','--disable-background-networking',
       '--window-size=540,700','--user-data-dir='+path.join(tmp,'profile'),'--dump-dom',pathToFileURL(file).href],
-      {encoding:'utf8',timeout:25000,maxBuffer:2**21});
+      {encoding:'utf8',timeout:45000,maxBuffer:2**21});
     assert.equal(run.status,0,run.stderr?.slice(-500));
     assert.equal(run.stdout.match(/<output>([^<]*)<\/output>/)?.[1],'passed');
   }finally{fs.rmSync(tmp,{force:true,recursive:true,maxRetries:3})}

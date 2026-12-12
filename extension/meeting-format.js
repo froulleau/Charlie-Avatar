@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  if (globalThis.CharlieMeeting262) return;
+  if (globalThis.CharlieMeeting263) return;
 
   const clean = value => String(value ?? '').replace(/\u00ad/g, '').replace(/\s+/gu, ' ').trim();
   const fold = value => clean(value).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -183,5 +183,5 @@
     if(!content && assistant && element.querySelector('span[aria-hidden="true"]'))return textOf(element,true,true,true);
     return content;
   }
-  globalThis.CharlieMeeting262 = {extractAnswer, isMinutes, transcriptText};
+  globalThis.CharlieMeeting263 = {extractAnswer, isMinutes, transcriptText};
 })();

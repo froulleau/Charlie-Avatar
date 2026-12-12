@@ -1,13 +1,13 @@
-Charlie 2.6.2 · Charlie réfléchit
+Charlie 2.6.3 · Charlie réfléchit
 Chrome et Edge sur Mac et PC
 
 INSTALLER
-1. Décompresse Charlie-2.6.2.zip et conserve le dossier sur ton ordinateur.
+1. Décompresse Charlie-2.6.3.zip et conserve le dossier sur ton ordinateur.
 2. Ouvre chrome://extensions dans Chrome ou edge://extensions dans Edge.
    Désactive les anciennes versions de Charlie. Ferme aussi l’ancienne
    fenêtre de projection.
 3. Active le mode développeur, clique sur « Charger l’extension non empaquetée »
-   et choisis le dossier Charlie-2.6.2 qui contient manifest.json.
+   et choisis le dossier Charlie-2.6.3 qui contient manifest.json.
 4. Retourne dans ChatGPT et sélectionne @Charlie IA Nov 2026 dans ta conversation.
    Si tu avais masqué le portrait avec OFF, clique sur l’icône Charlie du navigateur.
 
@@ -17,10 +17,9 @@ sur le front de Charlie. Ils s’estompent à la fin de la réponse ou quand
 Charlie prend la parole. Le portrait et la projection suivent le même rythme.
 Avec la réduction des animations, la lumière reste fixe.
 
-Charlie suit les signes de travail et les changements de texte dans ChatGPT.
-Si tous les indices disparaissent, le délai de secours est de deux minutes
-avant les premiers mots et de trente secondes après une réponse partielle.
-La réflexion peut reprendre si le texte progresse à nouveau.
+Charlie suit le bouton d’arrêt et la réponse en cours. Quand ChatGPT rend la main,
+la lumière s’estompe. Si seul le texte est disponible, Charlie attend 2,5 secondes
+sans modification. Il peut reprendre sa réflexion si la réponse continue.
 
 LA PAUSE LECTURE
 Après 30 secondes sans activité détectée, Charlie lit en silence
@@ -33,14 +32,11 @@ Il est oublié quand tu changes de conversation, masques ou recharges Charlie.
 La lecture ne change ni le micro, ni les sous-titres, ni la conversation.
 Si ton ordinateur réduit les animations, Charlie garde son livre immobile.
 
-LES TROIS ICÔNES DU PORTRAIT
-Écran de projection — Ouvre le mode réunion. Un deuxième clic termine la projection.
-Micro — En mode vocal, clique pour couper ton micro. Le micro barré indique que
-Charlie ne t’entend plus. Clique à nouveau pour réactiver le micro. Tu continues
-d’entendre Charlie dans les deux cas. Ce bouton suit aussi le réglage de ChatGPT.
-CC — Pendant la projection, affiche ou masque le fil de la réunion. Tu retrouves
+LES DEUX ICÔNES À DROITE DU PORTRAIT
+En haut, l’écran ouvre le mode réunion. Un deuxième clic termine la projection.
+En bas, CC affiche ou masque les sous-titres pendant la réunion. Tu retrouves
 la même commande CC dans la fenêtre projetée, à côté du bouton plein écran.
-Un point d’interrogation sur le micro indique que son état est inconnu.
+Pour couper ou réactiver ton micro, utilise la commande de ChatGPT.
 Survole une icône pour lire son infobulle. Au clavier, utilise Tab puis Entrée ou Espace.
 
 ON ET OFF
@@ -68,7 +64,6 @@ PENDANT LA RÉUNION
 5. Pour terminer, reclique sur l’écran de projection ou ferme la fenêtre.
    Le fil temporaire des sous-titres est effacé à la fin de chaque projection.
 
-La commande du micro est disponible quand ChatGPT présente son contrôle de micro vocal.
 Si ChatGPT transcrit un passage après la prise de parole, les sous-titres arrivent
 au même moment. La conversation d’origine reste disponible dans ChatGPT.
 

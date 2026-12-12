@@ -9,7 +9,7 @@
   };
   const question = byId('question'), label = byId('label'), answer = byId('answer'), sources = byId('sources');
   const activity = byId('activity'), lamp = byId('lamp'), canvas = byId('portrait'), fullscreen = byId('fullscreen');
-  const {Avatar, Conversation, Presence, binAssets, makeCanvas, clamp} = globalThis.CharliePerformance262;
+  const {Avatar, Conversation, Presence, binAssets, makeCanvas, clamp} = globalThis.CharliePerformance263;
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const actor = new Presence(Math.floor(Math.random() * 4294967295));
   const dialogue = new Conversation();
@@ -20,10 +20,10 @@
   let sample = null, sampleAt = -10, realAt = -10, stateAt = -10, lastFrame = 0;
   let voice = false, playing = false, muted = false, lastQuestion = null, lastSpeechText = '';
   const now = () => performance.now() / 1000;
-  const reader = new globalThis.CharlieReading262.Reader(now());
-  const thinking = new globalThis.CharlieThinking262.Thinking();
+  const reader = new globalThis.CharlieReading263.Reader(now());
+  const thinking = new globalThis.CharlieThinking263.Thinking();
 
-  const controls = globalThis.CharlieControls262;
+  const controls = globalThis.CharlieControls263;
   const panel = byId('subtitles'), transcript = byId('transcript'), noLines = byId('caption-empty');
   const turnLines = new Map(), history = new Map();
   let latestView=null, retryTimer=0, retryDelay=250, lastContact=0;

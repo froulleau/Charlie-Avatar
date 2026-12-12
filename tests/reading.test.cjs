@@ -7,8 +7,8 @@ const {spawnSync} = require('node:child_process');
 const {pathToFileURL} = require('node:url');
 require('../extension/reading.js');
 require('../extension/performance.js');
-const {Reader,pose} = global.CharlieReading262;
-const {Presence,Conversation} = global.CharliePerformance262;
+const {Reader,pose} = global.CharlieReading263;
+const {Presence,Conversation} = global.CharliePerformance263;
 
 test('le livre attend 30 secondes complètes après la dernière activité', () => {
   const r = new Reader(8);
@@ -97,10 +97,10 @@ test('Chrome reconnaît la génération et dessine la lecture puis la réflexion
       <script>
       window.onload=()=>{
         try {
-          const {Presence,Conversation,Avatar,makeCanvas}=CharliePerformance262;
+          const {Presence,Conversation,Avatar,makeCanvas}=CharliePerformance263;
           const images=Object.fromEntries(Array.from(document.images,img=>[img.id,img]));
           const canvas=makeCanvas(300,300), renderer=new Avatar(canvas,images,makeCanvas);
-          const actor=new Presence(4), reader=new CharlieReading262.Reader(0), dialogue=new Conversation();
+          const actor=new Presence(4), reader=new CharlieReading263.Reader(0), dialogue=new Conversation();
           function yellow(t){
             renderer.draw(actor.frame(t,0,false,false),dialogue.frame(t,.03,null,false),reader.frame(t));
             const pixels=canvas.getContext('2d').getImageData(0,0,300,300).data;
@@ -111,7 +111,7 @@ test('Chrome reconnaît la génération et dessine la lecture puis la réflexion
           const before=yellow(29.9), open=yellow(32), page=yellow(40.5);
           reader.active(41);
           const after=yellow(42);
-          const {Thinking,signals}=CharlieThinking262;
+          const {Thinking,signals}=CharlieThinking263;
           const thought=new Thinking(), stop=document.createElement('button');
           stop.dataset.testid='stop-button';
           stop.textContent='Stop';
@@ -127,7 +127,20 @@ test('Chrome reconnaît la génération et dessine la lecture puis la réflexion
           const hidden=signals(document);
           stop.hidden=false;stop.dataset.testid='voice-user-speaking';
           const user=signals(document);
-          const ok=pending.generating && !hidden.generating && user.listening && !user.generating && cyan>140 && cyan<1400;
+          const historic=document.createElement('article');
+          historic.dataset.turn='assistant';
+          historic.innerHTML='<span data-testid="reasoning-indicator">Ancienne recherche</span>';
+          document.body.append(historic);
+          const latest=document.createElement('article');
+          latest.dataset.turn='assistant';
+          latest.innerHTML='<div data-message-author-role="assistant"><p>Terminé</p></div>';
+          document.body.append(latest);
+          const answer={element:latest.querySelector('p'),text:'Terminé'};
+          const ignored=!signals(document,answer).generating;
+          latest.querySelector('div').dataset.messageStatus='finished_successfully';
+          latest.setAttribute('aria-busy','true');
+          const final=signals(document,answer);
+          const ok=ignored && final.complete && !final.generating && pending.generating && !hidden.generating && user.listening && !user.generating && cyan>140 && cyan<1400;
           document.querySelector('output').textContent=ok && before<100 && open>1000 && page>1000 && after<100 ? 'passed' : [before,open,page,after,cyan,ok].join(',');
         } catch(e) { document.querySelector('output').textContent=String(e); }
       };

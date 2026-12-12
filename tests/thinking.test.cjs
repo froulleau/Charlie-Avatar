@@ -3,9 +3,9 @@ const assert=require('node:assert/strict');
 require('../extension/reading.js');
 require('../extension/thinking.js');
 require('../extension/performance.js');
-const {Thinking,pose}=global.CharlieThinking262;
-const {Presence,Conversation}=global.CharliePerformance262;
-const {Reader}=global.CharlieReading262;
+const {Thinking,pose}=global.CharlieThinking263;
+const {Presence,Conversation}=global.CharliePerformance263;
+const {Reader}=global.CharlieReading263;
 
 test('le silence et l’ouverture du mode vocal ne déclenchent pas une réflexion',()=>{
   const t=new Thinking();
@@ -178,4 +178,73 @@ test('les filets apparaissent et disparaissent progressivement, sans rebond',()=
     previous=current;
   }
   assert.equal(previous,0);
+});
+
+test('Stop remplacé par Envoyer finit le travail sans texte ni barre de copie',()=>{
+  const t=new Thinking(),meeting=new Thinking();
+  t.observe(0,{question:true,ready:true,complete:true});
+  t.observe(1,{stop:true});
+  t.observe(80,{stop:true});
+  t.observe(81,{ready:true});
+  assert.equal(t.active,true);
+  assert.ok(t.retryAt<=81.5);
+  t.observe(81.5,{ready:true});
+  assert.equal(t.active,false);
+  meeting.sync(500,t.snapshot(81.5));
+  assert.equal(meeting.frame(500).working,false);
+  assert.equal(meeting.frame(502),null);
+  assert.equal(t.frame(83),null);
+});
+
+test('la réapparition de Stop ou des mots annule un retour provisoire à la saisie',()=>{
+  const t=new Thinking();
+  t.observe(0,{stop:true,question:true});
+  t.observe(21,{ready:true});
+  t.observe(21.3,{stop:true});
+  t.observe(55,{stop:true,reply:true,complete:true});
+  assert.equal(t.start,0);
+  assert.equal(t.active,true);
+  t.observe(56,{ready:true,reply:true});
+  t.observe(56.4,{ready:true,reply:true});
+  t.observe(56.7,{ready:true});
+  assert.equal(t.active,true);
+  t.observe(57,{ready:true});
+  assert.equal(t.end,57);
+});
+
+test('un témoin de chargement résiduel ne rallume pas Charlie après le retour du mode vocal',()=>{
+  const t=new Thinking();
+  t.observe(0,{stop:true,question:true});
+  t.observe(15,{ready:true,generating:true,reply:true});
+  for(let n=16;n<90;n++){
+    t.observe(n,{ready:true,generating:true});
+    assert.equal(t.active,false);
+  }
+  t.observe(90,{ready:true,question:true});
+  assert.equal(t.active,true);
+  assert.equal(t.start,90);
+});
+
+test('un texte stabilisé sans métadonnées termine le fondu puis accepte une reprise',()=>{
+  const t=new Thinking();
+  t.observe(0,{question:true});
+  t.observe(1,{reply:true});
+  t.observe(3,{reply:true});
+  t.observe(5);
+  assert.ok(t.active);
+  t.observe(5.6);
+  assert.equal(t.active,false);
+  t.observe(7,{reply:true});
+  assert.ok(t.active);
+  t.observe(7.5,{complete:true});
+  assert.equal(t.active,false);
+});
+
+test('sans bouton Stop ni texte, une transition du travail vers la saisie suffit',()=>{
+  const t=new Thinking();
+  t.observe(0,{question:true});
+  t.observe(15,{generating:true});
+  t.observe(16,{ready:true,generating:true});
+  t.observe(17.2,{ready:true,generating:true});
+  assert.equal(t.active,false);
 });

@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  if(globalThis.CharlieThinking262) return;
+  if(globalThis.CharlieThinking263) return;
   const clamp=x=>Math.min(1,Math.max(0,x));
   const ease=x=>(x=clamp(x),x*x*(3-2*x));
   const bell=(x,start,duration)=>Math.sin(Math.PI*clamp((x-start)/duration))**2;
@@ -15,6 +15,7 @@
     '#composer-submit-button[aria-label^="Stop" i]','#composer-submit-button[aria-label^="Arrêter" i]',
     'form button[aria-label="Stop" i]','form button[aria-label="Arrêter" i]',
     'button[aria-label="Stop generating" i]','button[aria-label="Arrêter la génération" i]',
+    'form button[aria-label^="Arrêter la génération" i]','form button[aria-label^="Stop generating" i]',
     'button[aria-label="Stop streaming" i]','button[aria-label="Arrêter la réponse" i]'
   ].join(',');
   function isStop(target){
@@ -22,7 +23,6 @@
     return !!button&&!/voice|vocal|micro|dictée|dictat|lecture|read aloud|playback/i.test(button.getAttribute('aria-label')||'');
   }
   const generating=[
-    stopSelector,
     '[data-turn="assistant"][aria-busy="true"]','[data-turn="assistant"] [aria-busy="true"]',
     '[data-message-author-role="assistant"] [data-state="thinking"]',
     '[data-turn="assistant"] .result-streaming','[data-testid="reasoning-indicator"]',
@@ -35,24 +35,61 @@
     '[data-message-author-role="assistant"][aria-busy="true"]'
   ].join(',');
   const listening='[data-user-speaking="true"],[data-testid="voice-user-speaking"]';
+  const readySelector=[
+    '[data-testid="send-button"]','[data-testid="composer-speech-button"]',
+    '[data-testid="voice-mode-button"]','[data-testid="start-voice-button"]',
+    '#composer-submit-button','form button[aria-label^="Envoyer" i]',
+    'form button[aria-label^="Send" i]','form button[aria-label*="mode vocal" i]',
+    'form button[aria-label*="voice mode" i]'
+  ].join(',');
+  const completed=[
+    '[data-is-final="true"]','[data-transcript-final="true"]','[data-state="complete"]',
+    '[data-message-status="finished_successfully"]','[data-turn-status="completed"]',
+    '[data-turn-status="finished"]','[data-message-status="finished"]'
+  ].join(',');
+  const actions=[
+    '[data-testid="copy-turn-action-button"]','[data-testid="good-response-turn-action-button"]',
+    '[data-testid="bad-response-turn-action-button"]','[data-testid="regenerate-turn-action-button"]',
+    'button[aria-label="Copier la réponse" i]','button[aria-label="Copy response" i]',
+    'button[aria-label="Bonne réponse" i]','button[aria-label="Good response" i]'
+  ].join(',');
+  const turnSelector='[data-testid^="conversation-turn-"],[data-turn],article';
   function signals(doc,answer=null){
-    function visible(selector) {
+    // Prefer the outer turn. The action row is often a sibling of the message.
+    const element=answer?.element?.isConnected?answer.element:null;
+    const turn=element && (element.closest('[data-testid^="conversation-turn-"],article') ||
+      element.closest('[data-turn],[data-message-author-role]') || element);
+    const complete=!!(turn && answer.text && (answer.final ||
+      turn.matches(completed) || element.closest(completed) ||
+      turn.querySelector(actions) || turn.querySelector('[data-is-final="true"],[data-transcript-final="true"]')));
+    let latest;
+    function visible(selector){
       for(const node of doc.querySelectorAll(selector)){
-        if(node.closest('nav,aside,pre,code,[hidden],[aria-hidden="true"],[data-charlie-retired]'))continue;
-        if(selector===generating && node.matches(stopSelector) && !isStop(node))continue;
-        if(selector===generating && node.closest('[data-turn="user"],[data-message-author-role="user"],[data-speaker="user"]'))continue;
+        if(node.closest('nav,aside,pre,code,[hidden],[inert],[aria-hidden="true"],[data-charlie-retired]'))continue;
+        if(selector===stopSelector && (!isStop(node)||node.disabled||node.getAttribute('aria-disabled')==='true'))continue;
+        if(selector===readySelector && isStop(node))continue;
+        if(selector===generating){
+          if(node.closest('[data-turn="user"],[data-message-author-role="user"],[data-speaker="user"]'))continue;
+          const owner=node.closest(turnSelector)||node.closest('[data-message-author-role]');
+          if(owner && !turn?.contains(node)){
+            // A previous answer can keep its reasoning summary in the DOM forever.
+            if(latest===undefined){
+              const turns=doc.querySelectorAll(turnSelector+',[data-message-author-role]');
+              latest=turns[turns.length-1]||null;
+            }
+            if(!owner.contains(latest))continue;
+          }
+        }
         if(node.getClientRects().length && getComputedStyle(node).visibility!=='hidden')return true;
       }
       return false;
     }
-    // Only the latest reply may supply a completion signal. The previous
-    // answer's copy button often remains visible throughout the next request.
-    const element=answer?.element;
-    const turn=element?.isConnected && (element.closest('[data-turn="assistant"],[data-testid^="conversation-turn-"],article')||element);
-    const complete=!!(turn && answer.text && (answer.final ||
-      turn.matches('[data-state="complete"],[data-message-status="finished_successfully"]') ||
-      turn.querySelector('[data-testid="copy-turn-action-button"],[data-testid="good-response-turn-action-button"],[data-testid="bad-response-turn-action-button"],[data-is-final="true"]')));
-    return {generating:visible(generating),listening:visible(listening),complete};
+    const stop=visible(stopSelector);
+    const ready=!stop && visible(readySelector);
+    // A real Stop control has priority over an early footer. A leftover
+    // spinner on a finished response never overrides the final actions.
+    return {stop,ready,complete,listening:visible(listening),
+      generating:stop || (!complete && visible(generating))};
   }
 
   // A single clock in the ChatGPT tab drives both views. The projector
@@ -63,6 +100,8 @@
       this.answered=false;this.blocked=false;this.hold=0;this.resumable=false;
       this.quietUntil=0;this.spokeAt=-Infinity;
       this.retryAt=Infinity;
+      this.sawStop=false;this.sawProgress=false;this.wasBusy=false;this.settled=false;
+      this.idleSince=null;
     }
     get active(){return this.start!==null && this.end===null}
     finish(t,success){
@@ -80,10 +119,17 @@
       this.start=t;this.end=null;this.success=false;
       this.revision++;
     }
-    observe(t,{generating=false,listening=false,question=false,reply=false,voice=false,cancel=false,complete=false}={}){
+    observe(t,{generating=false,listening=false,question=false,reply=false,voice=false,cancel=false,complete=false,stop=false,ready=false}={}){
       this.retryAt=Infinity;
+      if(stop)generating=true;
+      if(question || stop)this.settled=false;
       if(cancel){
         this.blocked=true;this.spokeAt=-Infinity;this.resumable=false;this.finish(t,false);return;
+      }
+      // A stale progress widget must not re-open a completed turn.
+      if(this.settled && !this.active){
+        if(!generating)this.settled=false;
+        if(!reply || !this.resumable)return;
       }
       if((listening || (voice && question && !reply)) && !generating){
         this.quietUntil=t+.28;
@@ -92,13 +138,14 @@
       if(question){
         this.blocked=false;
         this.resumable=false;
+        this.sawStop=this.sawProgress=this.wasBusy=false;this.idleSince=null;
         this.hold=t+120;
         this.answered=false;
       }
       if(this.blocked){
         // Wait out real speech, but allow a continuing task after a short sound.
         if(!generating && t-this.spokeAt>.9)this.blocked=false;
-        else if(generating && Number.isFinite(this.spokeAt) && t-this.spokeAt>3)this.blocked=false;
+        else if(stop && Number.isFinite(this.spokeAt) && t-this.spokeAt>3)this.blocked=false;
         else return;
       }
       if(generating || (!listening && reply))this.quietUntil=0;
@@ -109,18 +156,39 @@
       if(!this.active){
         if(!generating && this.hold<=t && !(reply&&this.resumable))return;
         this.startAnswer(t);
+        this.sawStop=this.sawProgress=this.wasBusy=false;this.idleSince=null;
+        this.settled=false;
         this.answered=false;this.resumable=false;
       }
       if(reply)this.answered=true;
-      // Generation always wins over a transient footer or a pause between
-      // tools. Deadlines are only a fallback if ChatGPT exposes no end marker.
-      if(generating || reply)this.hold=t+(this.answered?30:120);
+      if(stop)this.sawStop=true;
+      if(generating)this.sawProgress=true;
+      if(generating&&!ready)this.wasBusy=true;
+      if(generating || reply)this.hold=t+120;
       if(!generating && complete && this.answered){
+        this.settled=true;
         this.finish(t,true);return;
       }
-      if(!generating && t>=this.hold){
+
+      // Confirm a handoff for a few frames. Text updates or Stop returning
+      // cancel this deadline. Do not rely on a fixed duration for a task.
+      const returned=ready && (this.wasBusy || this.answered);
+      const lostProgress=!generating && this.sawProgress;
+      if(stop || (generating && !returned)){
+        this.idleSince=null;return;
+      }
+      if(returned || lostProgress || this.answered){
+        if(reply || this.idleSince===null)this.idleSince=t;
+        const grace=returned ? (this.sawStop ? .45 : 1.15) : (this.sawStop ? 1.6 : 2.5);
+        const deadline=this.idleSince+grace;
+        if(t<deadline){this.retryAt=deadline;return}
+        this.settled=true;
         this.resumable=true;
-        this.finish(t,this.answered);
+        this.finish(t,true);return;
+      }
+      if(t>=this.hold){
+        this.resumable=true;
+        this.finish(t,false);
       }
     }
     snapshot(t){
@@ -223,5 +291,5 @@
     glow(c,258,28,21,'82,236,237',.24+.14*f.breath);
     c.restore();
   }
-  globalThis.CharlieThinking262=Object.freeze({Thinking,signals,pose,lights,isStop});
+  globalThis.CharlieThinking263=Object.freeze({Thinking,signals,pose,lights,isStop});
 })();

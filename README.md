@@ -19,7 +19,7 @@ Cliquez sur l’icône de Charlie pour passer sur **OFF**. Le portrait disparaî
 
 De fins filets turquoise apparaissent progressivement sur le front. Le regard suit doucement leur mouvement. La lumière s’estompe en fin de réponse ou quand Charlie prend la parole. La fenêtre de réunion suit le même rythme.
 
-L’extension suit les commandes de génération et l’évolution du texte affiché par ChatGPT. Un indicateur de travail actif garde la réflexion en cours, même pendant une longue recherche. La fin est détectée sur la réponse en cours. Si tous les indices disparaissent, le délai de secours est de deux minutes avant les premiers mots et de trente secondes après un texte partiel. L’animation peut reprendre si le texte progresse à nouveau.
+La réflexion s’arrête quand la réponse est terminée ou quand le bouton d’arrêt laisse de nouveau la place à l’envoi ou au mode vocal. Les indicateurs des anciens messages sont ignorés. Si le texte reste le seul indice disponible, Charlie attend 2,5 secondes de stabilité. Il reprend si la réponse continue.
 
 ## La pause lecture
 
@@ -27,7 +27,7 @@ Après 30 secondes sans activité détectée, Charlie ouvre *L’humanité pour 
 
 ## Utiliser le mode réunion
 
-Faites glisser le portrait pour le déplacer. Son icône dans la barre du navigateur affiche ou masque Charlie dans l’onglet. Sur le portrait, l’écran ouvre la projection, le micro coupe ou réactive votre micro dans ChatGPT et **CC** affiche ou masque la transcription.
+Faites glisser le portrait pour le déplacer. Son icône dans la barre du navigateur affiche ou masque Charlie dans l’onglet. Deux icônes sont disposées en colonne à droite du portrait. L’écran ouvre ou ferme la projection. **CC** affiche ou masque les sous-titres de la réunion. Utilisez le micro de ChatGPT pour couper ou réactiver votre voix.
 
 Les sous-titres suivent le texte disponible dans ChatGPT. En cas de coupure, laissez la fenêtre ouverte pour qu’elle se reconnecte. Un changement de conversation met fin à la projection. [Consulter le guide détaillé](extension/LIRE-MOI.txt).
 
