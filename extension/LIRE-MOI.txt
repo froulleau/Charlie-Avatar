@@ -1,13 +1,13 @@
-Charlie 2.6.11 · Charlie réfléchit
+Charlie 2.7.0 · Présence
 Chrome et Edge sur Mac et PC
 
 INSTALLER
-1. Décompresse Charlie-2.6.11.zip et conserve le dossier sur ton ordinateur.
+1. Décompresse Charlie-2.7.0.zip et conserve le dossier sur ton ordinateur.
 2. Ouvre chrome://extensions dans Chrome ou edge://extensions dans Edge.
    Désactive les anciennes versions de Charlie. Ferme aussi l’ancienne
    fenêtre de projection.
 3. Active le mode développeur, clique sur « Charger l’extension non empaquetée »
-   et choisis le dossier Charlie-2.6.11 qui contient manifest.json.
+   et choisis le dossier Charlie-2.7.0 qui contient manifest.json.
 4. Retourne dans ChatGPT et tape @ puis sélectionne Charlie-IA Nov 2026.
    Un nouvel appel à @Charlie fonctionne aussi quand l’icône indique OFF.
 
@@ -33,7 +33,7 @@ sans modification. Il peut reprendre sa réflexion si la réponse continue.
 
 LA PAUSE LECTURE
 Après 30 secondes sans activité détectée, Charlie lit en silence
-« L’humanité pour les nuls ». Le portrait et la projection suivent la même page.
+« L’humanité pour les nuls ». Il tourne la page et sourit parfois.
 Écris dans ChatGPT pour interrompre la lecture. En vocal, Charlie relève les
 yeux dès que l’extension détecte ton intervention, parfois au moment où la
 transcription apparaît. Le livre se referme aussi quand Charlie répond.
@@ -41,6 +41,17 @@ transcription apparaît. Le livre se referme aussi quand Charlie répond.
 Il est oublié quand tu changes de conversation, masques ou recharges Charlie.
 La lecture ne change ni le micro, ni les sous-titres, ni la conversation.
 Si ton ordinateur réduit les animations, Charlie garde son livre immobile.
+
+LES PAUSES DE CHARLIE
+Après 2 minutes, Charlie met ses lunettes. À 3 minutes, il consulte une
+horloge. Les petites surprises apparaissent dans un ordre aléatoire.
+L’horloge et la batterie sont décoratives. Le regard suit brièvement
+le pointeur sur le portrait. Les mouvements restent locaux.
+À 5 minutes, Charlie bâille. À 7 minutes il somnole et à 10 minutes il
+s’endort. Ses rêves sont silencieux. Écris ou déplace le portrait pour
+le réveiller. La parole et la réflexion restent prioritaires.
+En réunion, les deux portraits restent attentifs, sans livre ni sommeil.
+La réduction des animations désactive le sommeil et les surprises.
 
 LES DEUX ICÔNES À DROITE DU PORTRAIT
 En haut, l’écran ouvre le mode réunion. Un deuxième clic termine la projection.

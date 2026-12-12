@@ -1,13 +1,14 @@
 (()=>{
 'use strict';
-if(globalThis.__charlieAvatar2611)return;
-globalThis.__charlieAvatar2611=true;
+if(globalThis.__charlieAvatar270)return;
+globalThis.__charlieAvatar270=true;
 try{
-const {Avatar, Conversation, TabPlayback, Presence, clamp, normalise, makeCanvas, binAssets}=globalThis.CharliePerformance2611;
-const {MeetingHost,transcriptText}=globalThis.CharlieMeeting2611;
-const controls=globalThis.CharlieControls2611;
-const {Reader}=globalThis.CharlieReading2611;
-const {Thinking,signals,isStop}=globalThis.CharlieThinking2611;
+const {Avatar, Conversation, TabPlayback, Presence, clamp, normalise, makeCanvas, binAssets}=globalThis.CharliePerformance270;
+const {MeetingHost,transcriptText}=globalThis.CharlieMeeting270;
+const controls=globalThis.CharlieControls270;
+const {Reader}=globalThis.CharlieReading270;
+const {Life}=globalThis.CharlieLife270;
+const {Thinking,signals,isStop}=globalThis.CharlieThinking270;
 // Recognition uses the plugin reference and selection controls exposed by ChatGPT.
 const charliePluginId='plugin_1ae09ea9257c8191ab1a6f06124f9887';
 const charlieGptId='g-3604fa72a688a2c8c61416cd01faaf6d';
@@ -119,7 +120,7 @@ function choseCharlie(target){
 
 // The reading area is always on the opposite side of the reserved portrait rail.
 // Save vertical position as a fraction so it survives zoom and window resizing.
-function portraitDock(host,handle){
+function portraitDock(host,handle,onMove){
   const root=document.documentElement,key='charlie-portrait-dock-1';
   let side='right',heightFraction=.12,drag=null,stage=null;
   try{
@@ -159,6 +160,7 @@ function portraitDock(host,handle){
   function down(e){
     if(drag||e.button!==0||e.isPrimary===false)return;
     const box=host.getBoundingClientRect();
+    onMove();
     drag={id:e.pointerId,x:e.clientX-box.left,y:e.clientY-box.top};
     try{handle.setPointerCapture(e.pointerId)}catch{drag=null;return}
     handle.setAttribute('data-dragging','');e.preventDefault();
@@ -184,7 +186,7 @@ function portraitDock(host,handle){
     if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))return;
     if(e.key==='ArrowLeft'||e.key==='ArrowRight')side=e.key==='ArrowLeft'?'left':'right';
     else heightFraction=clamp(heightFraction+(e.key==='ArrowUp'?-1:1)*32/Math.max(1,geometry().travel));
-    e.preventDefault();e.stopPropagation();layout();persist();
+    onMove();e.preventDefault();e.stopPropagation();layout();persist();
   }
   handle.tabIndex=0;
   handle.title='Glisse Charlie vers un bord. Au clavier, utilise les flèches.';
@@ -216,7 +218,7 @@ function portraitDock(host,handle){
 
 (()=>{
   'use strict';
-  const FLAG='data-charlie-presence-v2611';
+  const FLAG='data-charlie-presence-v270';
   const voiceArea = 'dialog[open],[role="dialog"],[data-speaker],[data-speaker-role],[data-testid*="transcript" i],[data-testid*="caption" i]';
   const roleTests = '[data-testid*="user-transcript" i],[data-testid*="assistant-transcript" i],[data-testid*="transcript-user" i],[data-testid*="transcript-assistant" i],[data-testid*="user-caption" i],[data-testid*="assistant-caption" i],[data-testid*="caption-user" i],[data-testid*="caption-assistant" i]';
   const roles = '[data-message-author-role],[data-author-role],[data-message-role],[data-turn="user"],[data-turn="assistant"],[data-author="user"],[data-author="assistant"],[data-role="user"],[data-role="assistant"],[data-speaker],[data-speaker-role],[data-testid^="conversation-turn-"],[data-testid="user-message"],[data-testid="assistant-message"],' + roleTests;
@@ -234,7 +236,7 @@ function portraitDock(host,handle){
   :host([data-compact]) .controls{gap:1px;padding:1px}:host([data-compact]) .charlie-control{height:24px}:host([data-compact]) .charlie-control svg{width:16px;height:16px}
   canvas{display:block;width:100%;height:auto;aspect-ratio:1/1}
   figcaption{position:absolute;bottom:0;left:0;right:0;display:flex;align-items:center;gap:8px;padding:24px 14px 11px;background:linear-gradient(transparent,#07171bdc);color:#eafaf5;font-weight:600;letter-spacing:.01em}
-  figcaption{transition:opacity .15s}figure[data-reading] figcaption{opacity:0}
+  figcaption{transition:opacity .15s}figure[data-reading] figcaption,figure[data-asleep] figcaption{opacity:0}
   small{font-size:11px;font-weight:400;color:#d9ebe5;white-space:nowrap}.dot{background:#92efcd;width:6px;height:6px;border-radius:50%}
   @media(max-width:950px){figure{border-radius:12px}figcaption{padding:14px 6px 6px;flex-wrap:wrap;gap:4px}small{white-space:normal}}
   @media(max-width:699px){figcaption{font-size:10px;padding:8px 4px 3px}small,.dot{display:none}}
@@ -249,7 +251,7 @@ function portraitDock(host,handle){
   let timer=0,threadSeen=false,baseline=true,resize=null,lastUser=null,lastAnswer=null,lastProbe=0;
   const ids=new WeakMap();let nextID=0;
   const time=()=>performance.now()/1000;
-  let reader=null, busy=false, voiceOutput=false,toolActive=false;
+  let life=null, reader=null, busy=false, voiceOutput=false,toolActive=false;
   let thinking=new Thinking(), sentRevision=0;
   function sendThought(t){
     if(sentRevision===thinking.revision)return;
@@ -343,7 +345,7 @@ function portraitDock(host,handle){
   }
   let manualPath=null,choicePath=null,carryUntil=0;
   let explicitNavigation=false,transferPath=null;
-  const transferKey='charlie-meeting-transfer-2611';
+  const transferKey='charlie-meeting-transfer-270';
   function saveMeeting(path=meeting.path){
     if (!meeting.active) return;
     try { sessionStorage.setItem(transferKey,JSON.stringify({ticket:meeting.ticket,path,fromEmpty:meeting.fromEmpty})); } catch {}
@@ -482,7 +484,7 @@ function portraitDock(host,handle){
       resume().then(reply,()=>reply({retry:true}));
       return true;
     }
-    if(message?.charlie==='ready-2611'){reply({ready:true});return}
+    if(message?.charlie==='ready-270'){reply({ready:true});return}
     if(message?.charlie==='apply-tab-mode'){
       acceptMode(message.state);
       if(mode===false){reply({visible:false,viewId:''});return}
@@ -536,7 +538,14 @@ function portraitDock(host,handle){
     const pose=actor.frame(t,speech.level,speech.speaking,reduced.matches);
     if(speech.speaking)audible(t);
     else if(busy)activity(t);
-    const reading=reader.frame(t,reduced.matches);
+    if(meeting.active)reader.active(t);
+    const idle=Math.max(0,t-reader.last);
+    const showBook=idle<298||reduced.matches;
+    if(!showBook)reader.displayed=false;
+    const scene=life.frame(t,{idle,reading:showBook?reader.frame(t,reduced.matches):null,
+      reduced:reduced.matches,meeting:meeting.active,listen:thinking.userSpeaking,
+      talking:speech.speaking,busy:thinking.active});
+    const reading=scene.reading;
     const thought=reading?null:thinking.frame(t,reduced.matches);
     const inBook=!!reading&&reading.lift>.08;
     const working=!!thought?.working&&!speech.speaking;
@@ -545,15 +554,23 @@ function portraitDock(host,handle){
       canvas.parentElement.toggleAttribute('data-reading',inBook);
       canvas.setAttribute('aria-label',inBook?'Charlie lit « L’humanité pour les nuls »':'Visage animé de Charlie');
     }
-    renderer.draw(pose,speech,reading,thought);
+    const figure=canvas.parentElement;
+    if(figure.dataset.scene!==scene.state)figure.dataset.scene=scene.state;
+    const asleep=scene.state==='sleep'||scene.state==='doze';
+    if(figure.hasAttribute('data-asleep')!==asleep){
+      figure.toggleAttribute('data-asleep',asleep);
+      canvas.setAttribute('aria-label',asleep?'Charlie se repose':'Visage animé de Charlie');
+    }
+    renderer.draw(pose,speech,reading,thought,scene);
     meeting.articulate(speech,t);
     const label=speech.speaking?(speech.rhythmic?'Parole · rythme estimé':speech.estimated?'Transcription':'Voix reçue'):
-      thought?.working?'Réfléchit…':silentTab?'Onglet en sourdine':native?'Son relié · silence':issue?'Animation automatique':audio?'Son détecté · silence':'Prêt à écouter';
+      thought?.working?'Réfléchit…':asleep?'Au repos':silentTab?'Onglet en sourdine':native?'Son relié · silence':issue?'Animation automatique':audio?'Son détecté · silence':'Prêt à écouter';
     if(caption.textContent!==label)caption.textContent=label;
   }
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   function setMeetingState(state){
     const active=state==='live'||state==='opening'||state==='reconnecting';
+    if(reader)reader.active(time());
     const title={idle:'Ouvrir le mode réunion',opening:'Annuler l’ouverture',live:'Arrêter la projection',reconnecting:'Reconnexion en cours · arrêter la projection',failed:'Réessayer d’ouvrir le mode réunion'}[state];
     controls.update(meetingButton,active,true,title);
     refreshCaptions();
@@ -590,7 +607,7 @@ function portraitDock(host,handle){
       const output=!thinking.userSpeaking&&(voiceOutput||(t-stateAt<2&&playing));
       const silenced=t-stateAt<2&&muted;
       if(document.hidden&&output&&!silenced)audible(t);
-      meeting.send({kind:'state',voice:voiceUi&&!thinking.userSpeaking&&!toolActive,
+      meeting.send({kind:'state',listening:thinking.userSpeaking,voice:voiceUi&&!thinking.userSpeaking&&!toolActive,
         playing:output,muted:silenced,clock:reader?.snapshot(t),thought:thinking.snapshot(t)});
     }
   });
@@ -619,17 +636,24 @@ function portraitDock(host,handle){
   function mount(){
     if(host||mode!==true)return;
     thinking=new Thinking();sentRevision=0;
-    reader=new Reader(time());
+    reader=new Reader(time());life=new Life();
     viewId=crypto.randomUUID();
     const ticket=++revision;actor=new Presence(Math.floor(Math.random()*4294967295));dialogue=new Conversation();
-    host=document.createElement('aside');host.setAttribute('aria-label','Avatar de Charlie');host.setAttribute('data-charlie-owner','v2611');
+    host=document.createElement('aside');host.setAttribute('aria-label','Avatar de Charlie');host.setAttribute('data-charlie-owner','v270');
     const shadow=host.attachShadow({mode:'closed'});
     const style=new CSSStyleSheet();style.replaceSync(css);shadow.adoptedStyleSheets=[style];
     const figure=document.createElement('figure');canvas=makeCanvas(420,420);canvas.setAttribute('aria-label','Visage animé de Charlie');
     const foot=document.createElement('figcaption'),dot=document.createElement('span'),name=document.createElement('span');
     dot.className='dot';name.textContent='Charlie';caption=document.createElement('small');caption.textContent='Chargement…';
-    foot.append(dot,name,caption);figure.append(canvas,foot);shadow.append(figure);addControls(shadow);dock=portraitDock(host,figure);attach();
-    document.documentElement.setAttribute(FLAG,'');window.addEventListener('charlie-presence-v2611-mouth',meter);window.dispatchEvent(new Event('charlie-presence-v2611-start'));
+    foot.append(dot,name,caption);figure.append(canvas,foot);shadow.append(figure);addControls(shadow);dock=portraitDock(host,figure,()=>{activity();life?.drag(time())});attach();
+    // Only the local portrait sees this event. Never track the page pointer.
+    figure.addEventListener('pointermove',e=>{
+      if(!life||meeting.active||reduced.matches||e.buttons||e.pointerType==='touch')return;
+      const b=figure.getBoundingClientRect();
+      if(b.width&&b.height)life.pointer(time(),clamp(2*(e.clientX-b.left)/b.width-1,-1,1),
+        clamp(2*(e.clientY-b.top)/b.height-.8,-1,1));
+    },{passive:true});
+    document.documentElement.setAttribute(FLAG,'');window.addEventListener('charlie-presence-v270-mouth',meter);window.dispatchEvent(new Event('charlie-presence-v270-start'));
     resize=new ResizeObserver(fit);resize.observe(canvas);
     binAssets().then(images=>{
       if(ticket!==revision||!host)return;
@@ -641,14 +665,14 @@ function portraitDock(host,handle){
     // teardown can leave a last frame (including an open book) on screen.
     ++revision;cancelAnimationFrame(rid);rid=0;
     host?.remove();host=null;
-    reader=null;busy=false;thinking=new Thinking();sentRevision=0;
+    reader=null;life=null;busy=false;thinking=new Thinking();sentRevision=0;
     lastUser=lastAnswer=null;baseline=true;
     meeting.stop();meetingButton=captionButton=null;
     playback=new TabPlayback();playing=muted=voiceOutput=toolActive=false;lastPoll=stateAt=-10;pollTicket=null;
     viewId='';release();dialogue?.close();resize?.disconnect();
     dock?.close();dock=null;canvas=renderer=dialogue=actor=caption=null;source=null;sourceAt=-10;voiceUi=false;
-    document.documentElement.removeAttribute(FLAG);window.removeEventListener('charlie-presence-v2611-mouth',meter);
-    window.dispatchEvent(new Event('charlie-presence-v2611-end'));
+    document.documentElement.removeAttribute(FLAG);window.removeEventListener('charlie-presence-v270-mouth',meter);
+    window.dispatchEvent(new Event('charlie-presence-v270-end'));
   }
   function root(){return document.querySelector('main,[role="main"]')||document.body}
   const inferredRoles=new WeakMap();
@@ -883,7 +907,7 @@ function portraitDock(host,handle){
       if(choicePath!==path)choicePath=null;
       if(!continuation){
         meeting.stop();
-        if(reader)reader=new Reader(time());
+        if(reader){reader=new Reader(time());life=new Life()}
         thinking=new Thinking();sentRevision=0;
         if(dialogue){dialogue.close();dialogue=new Conversation()}
         lastUser=lastAnswer=null;threadSeen=false;baseline=true;
@@ -928,6 +952,7 @@ function portraitDock(host,handle){
         (!bot?.text||voiceUi&&(!replyChanged||!baseline&&!bot.final&&t-thinking.spokeAt>.9)));
       // A new assistant transcript can already be the spoken response.
       // It must never start a second thinking cycle on its own.
+      if(freshQuestion)life?.heard(t);
       checkBusy(freshQuestion,!!(replyChanged&&bot.attributedRole&&bot.text),false,bot);
     }
     if(dialogue&&(!baseline||voiceUi&&bot?.live&&thinking.active)){
@@ -946,7 +971,7 @@ function portraitDock(host,handle){
       if(old.parentNode===document.documentElement||old.parentNode?.matches?.('dialog[open],:fullscreen')){
         old.setAttribute('data-charlie-retired','');
         const version=old.getAttribute('data-charlie-owner');
-        if(['v18','v20','v21','v22','v23','v24','v241','v250','v260','v261','v262','v263','v264','v265','v266','v267','v268','v269','v2610'].includes(version)){
+        if(['v18','v20','v21','v22','v23','v24','v241','v250','v260','v261','v262','v263','v264','v265','v266','v267','v268','v269','v2610','v2611'].includes(version)){
           document.documentElement.removeAttribute('data-charlie-presence-'+version);
           window.dispatchEvent(new Event('charlie-presence-'+version+'-end'));
         }
@@ -978,5 +1003,5 @@ function portraitDock(host,handle){
   open();
 })();
 
-}catch(e){delete globalThis.__charlieAvatar2611;throw e}
+}catch(e){delete globalThis.__charlieAvatar270;throw e}
 })();

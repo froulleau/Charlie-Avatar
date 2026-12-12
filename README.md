@@ -27,9 +27,11 @@ Quand Charlie parle, l’animation des lèvres prend la priorité sur la réflex
 
 La réflexion s’arrête quand la réponse est terminée ou quand le bouton d’arrêt laisse de nouveau la place à l’envoi ou au mode vocal. Les indicateurs des anciens messages sont ignorés. Si le texte reste le seul indice disponible, Charlie attend 2,5 secondes de stabilité. Il reprend si la réponse continue.
 
-## La pause lecture
+## Les pauses de Charlie 2.7
 
-Après 30 secondes sans activité détectée, Charlie ouvre *L’humanité pour les nuls* et lit en silence. Le portrait et la projection partagent le même marque-page temporaire. La saisie, une nouvelle transcription ou une réponse interrompent la lecture. Le micro et les sous-titres gardent leurs réglages. La scène respecte la préférence de réduction des animations.
+Après 10 secondes de calme, Charlie regarde autour de lui. À 30 secondes, il ouvre *L’humanité pour les nuls*. Il parcourt les lignes, tourne les pages, met ses lunettes à 2 minutes et consulte son horloge à 3 minutes. Après 5 minutes, il bâille. À 7 minutes, il somnole. À 10 minutes, il s’endort et rêve. Les bulles illustrées et les petites surprises restent silencieuses. L’horloge et la batterie sont des illustrations.
+
+Les mouvements du pointeur sur le portrait orientent brièvement le regard. Le calcul se fait localement. Écrire, parler, recevoir une réponse ou déplacer Charlie interrompt la pause dès que l’activité est détectée. En mode réunion, les deux portraits restent attentifs sans livre ni sommeil. La réduction des animations conserve une lecture immobile et désactive les surprises.
 
 ## Utiliser le mode réunion
 

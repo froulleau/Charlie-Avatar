@@ -9,10 +9,12 @@
   };
   const question = byId('question'), label = byId('label'), answer = byId('answer'), sources = byId('sources');
   const activity = byId('activity'), lamp = byId('lamp'), canvas = byId('portrait'), fullscreen = byId('fullscreen');
-  const {Avatar, Conversation, Presence, binAssets, makeCanvas, clamp} = globalThis.CharliePerformance2611;
+  const {Avatar, Conversation, Presence, binAssets, makeCanvas, clamp} = globalThis.CharliePerformance270;
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const actor = new Presence(Math.floor(Math.random() * 4294967295));
   const dialogue = new Conversation();
+  const life = new globalThis.CharlieLife270.Life();
+  let listening=false;
   let renderer = null, port = null, tick = 0, closed = false, connected = false;
   let portraitImages=null, portraitFrame=0;
   let articulation = null, articulationAt = -10;
@@ -20,10 +22,10 @@
   let sample = null, sampleAt = -10, stateAt = -10, lastFrame = 0;
   let voice = false, playing = false, muted = false, lastQuestion = null, lastSpeechText = '';
   const now = () => performance.now() / 1000;
-  const reader = new globalThis.CharlieReading2611.Reader(now());
-  const thinking = new globalThis.CharlieThinking2611.Thinking();
+  const reader = new globalThis.CharlieReading270.Reader(now());
+  const thinking = new globalThis.CharlieThinking270.Thinking();
 
-  const controls = globalThis.CharlieControls2611;
+  const controls = globalThis.CharlieControls270;
   const panel = byId('subtitles'), transcript = byId('transcript'), noLines = byId('caption-empty');
   const turnLines = new Map(), history = new Map();
   let latestView=null, retryTimer=0, retryDelay=250, lastContact=0;
@@ -108,11 +110,12 @@
     // End the local thought on speech even if its last snapshot is still active.
     if (speech.speaking && thinking.active) thinking.speak(t);
     if (speech.speaking || thinking.active || !connected) reader.active(t);
-    const reading=reader.frame(t,motion.matches);
-    const thought=connected&&!reading?thinking.frame(t,motion.matches):null;
-    try { renderer.draw(actor.frame(t, speech.level, speech.speaking, motion.matches), speech, reading, thought); }
+    const scene=life.frame(t,{meeting:true,busy:connected&&thinking.active,listen:fresh&&listening,
+      talking:speech.speaking,reduced:motion.matches});
+    const thought=connected?thinking.frame(t,motion.matches):null;
+    try { renderer.draw(actor.frame(t, speech.level, speech.speaking, motion.matches), speech, null, thought, scene); }
     catch { pausePortrait(); return; }
-    if (connected) status(speech.speaking ? 'Charlie répond' : thought?.working ? 'Charlie réfléchit…' : silenced ? 'Son coupé' : reading && !reading.out ? 'En lecture' : fresh && voice ? 'À l’écoute' : 'Prêt', speech.speaking || !!thought?.working || (fresh && voice));
+    if (connected) status(speech.speaking ? 'Charlie répond' : thought?.working ? 'Charlie réfléchit…' : silenced ? 'Son coupé' : fresh && voice ? 'À l’écoute' : 'Prêt', speech.speaking || !!thought?.working || (fresh && voice));
   }
   function pausePortrait() {
     cancelAnimationFrame(portraitFrame); portraitFrame=0; renderer=null;
@@ -165,6 +168,7 @@
     const isNew = lastQuestion !== message.questionId;
     document.body.dataset.view = data?.type || 'waiting';
     if (isNew) {
+      if(message.question)life.heard(now());
       dialogue.receive('user', message.questionId, message.question, now());
       lastQuestion = message.questionId; lastSpeechText = '';
       if (showingCaptions) document.querySelector('main').scrollTop = 0;
@@ -240,6 +244,7 @@
       sample = message; sampleAt = now();
       if (sample.level > .035) reader.active(sampleAt);
     } else if (message.kind === 'state') {
+      listening=!!message.listening;
       voice = message.voice; playing = message.playing; muted = message.muted; stateAt = now();
     }
   }

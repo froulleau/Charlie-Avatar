@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  if (globalThis.CharlieReading2611) return;
+  if (globalThis.CharlieReading270) return;
   const delay = 30, rise = 1.15, drop = .42;
   const clamp = x => Math.min(1, Math.max(0, x));
   const ease = x => (x=clamp(x), x*x*(3-2*x));
@@ -59,7 +59,7 @@
     }
     active(t) {
       if (t<this.last) return false;
-      const age=t-this.last-delay;
+      const age=Math.min(268,t-this.last-delay);
       // After tab suspension the idle clock may have advanced by minutes
       // without a single book frame. Never animate closing an unseen book.
       if (age>=0 && this.displayed) {
@@ -308,5 +308,5 @@
       c.restore();
     }
   }
-  globalThis.CharlieReading2611=Object.freeze({Reader,Book,eyes,pose});
+  globalThis.CharlieReading270=Object.freeze({Reader,Book,eyes,pose});
 })();

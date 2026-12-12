@@ -1,6 +1,6 @@
 (()=> {
 'use strict';
-if(globalThis.CharliePerformance2611)return;
+if(globalThis.CharliePerformance270)return;
 const clamp=(v,lo=0,hi=1)=>Math.max(lo,Math.min(hi,v));
 const ease=v=>{v=clamp(v);return v*v*(3-2*v)};
 const follow=(a,b,dt,speed)=>a+(b-a)*(-Math.expm1(-speed*dt));
@@ -278,9 +278,10 @@ class Avatar{
     this.makeCanvas=makeCanvas;
     this.mouth=new Articulation(images.articulation,makeCanvas);
   }
-  draw(a,s,r=null,f=null){
-    const reading=globalThis.CharlieReading2611;
-    const thinking=globalThis.CharlieThinking2611;
+  draw(a,s,r=null,f=null,scene=null){
+    const life=globalThis.CharlieLife270;
+    const reading=globalThis.CharlieReading270;
+    const thinking=globalThis.CharlieThinking270;
     if(r)f=null;
     if(f){
       a=thinking.pose(a,f);
@@ -291,6 +292,7 @@ class Avatar{
       a=reading.pose(a,r);
       if(!s.speaking)s={...s,smile:r.smile*r.focus};
     }
+    if(scene)({a,s}=life.pose(a,s,scene));
     const c=this.ctx,w=this.canvas.width,h=this.canvas.height,scale=h/551;
     if(this.lastWidth!==w||this.lastHeight!==h){
       this.lastWidth=w;this.lastHeight=h;
@@ -301,7 +303,9 @@ class Avatar{
     c.save();c.translate(w/2-256*scale,h-504*scale);c.scale(scale,scale);
     if(r)this.book.light(c,r);
     c.save();c.translate(256+a.x*.52,509);c.rotate(a.bodyTilt);
-    c.scale(1.12+a.expand,1.04+a.lift/235);c.drawImage(this.images.body,-256,-248,512,253);c.restore();
+    c.scale(1.12+a.expand,1.04+a.lift/235);c.drawImage(this.images.body,-256,-248,512,253);
+    if(scene)life.collar(c,scene);
+    c.restore();
     // One transform from the original textures to the display. No strip seams, no small intermediate head canvas.
     c.save();c.translate(258+a.x+a.yaw*30,346+a.y-.27*a.lift);
     c.rotate(a.roll);c.transform((1+a.advance)*Math.cos(a.yaw*.82),a.pitch*.057,-a.yaw*.041,1+a.advance+a.pitch*.035,0,0);
@@ -338,8 +342,10 @@ class Avatar{
       const n=Math.round(a.blink*15);c.globalAlpha=r?ease((a.blink-.20*r.focus)/.32):ease(a.blink/.24);
       c.drawImage(this.images.lids,n%4*197,Math.floor(n/4)*81,197,81,157,129,197,81);c.globalAlpha=1;
     }
+    if(scene)life.face(c,scene);
     c.restore();
     if(r)this.book.draw(c,r);
+    if(scene)life.foreground(c,scene);
     c.restore();
   }
 }
@@ -412,5 +418,5 @@ class Conversation{
     return assetPromise;
   }
 
-globalThis.CharliePerformance2611=Object.freeze({Avatar,Conversation,TabPlayback,Presence,clamp,normalise,makeCanvas,binAssets});
+globalThis.CharliePerformance270=Object.freeze({Avatar,Conversation,TabPlayback,Presence,clamp,normalise,makeCanvas,binAssets});
 })();
