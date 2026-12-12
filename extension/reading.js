@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  if (globalThis.CharlieReading270) return;
+  if (globalThis.CharlieReading280) return;
   const delay = 30, rise = 1.15, drop = .42;
   const clamp = x => Math.min(1, Math.max(0, x));
   const ease = x => (x=clamp(x), x*x*(3-2*x));
@@ -133,7 +133,7 @@
       const white=c.createRadialGradient(2,1,1,1,2,26);
       white.addColorStop(0,'#e1eaf2');white.addColorStop(.68,right?'#bac5d2':'#9badc1');white.addColorStop(1,'#344256');
       c.fillStyle=white;c.fillRect(-28,-20,58,40);
-      c.save();c.translate(r.gaze*7.1*sign+1.2, r.down*9.5-1.3);
+      c.save();c.translate(r.gaze*7.1*(r.cross?1:sign)+1.2, r.down*9.5-1.3);
       c.beginPath();c.arc(0,0,12.25,0,TAU);c.clip();
       c.scale(sign,1);
       c.drawImage(neutral,x-102-12.5,160.5,25,25,-12.5,-12.5,25,25);
@@ -308,5 +308,5 @@
       c.restore();
     }
   }
-  globalThis.CharlieReading270=Object.freeze({Reader,Book,eyes,pose});
+  globalThis.CharlieReading280=Object.freeze({Reader,Book,eyes,pose});
 })();

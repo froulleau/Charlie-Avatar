@@ -27,7 +27,17 @@ Quand Charlie parle, l’animation des lèvres prend la priorité sur la réflex
 
 La réflexion s’arrête quand la réponse est terminée ou quand le bouton d’arrêt laisse de nouveau la place à l’envoi ou au mode vocal. Les indicateurs des anciens messages sont ignorés. Si le texte reste le seul indice disponible, Charlie attend 2,5 secondes de stabilité. Il reprend si la réponse continue.
 
-## Les pauses de Charlie 2.7
+## À essayer dans la 2.8.0
+
+Pour un essai local, décompressez l’archive de test et suivez les étapes 2 à 4. Dans un onglet neuf, laissez Charlie au calme pendant 20 secondes. Il passe la tête au-dessus du cadre en regardant vers la conversation. L’amplitude dépend de la place au-dessus du portrait. L’espace transparent reste traversable par le pointeur.
+
+Vers 50 secondes, l’heure et la date locales influencent la pause. Café le matin, déjeuner, étirements, lunettes du vendredi soir, veilleuse de nuit et surprises de Noël et du 1er avril. Les autres scènes alternent entre jeux, petites manies et interactions avec la vitre. Les six scènes rares se déclenchent aux pauses après deux à trois heures et demie de présence visible. Le compteur reste en mémoire dans la page et repart à zéro si on la recharge ou si on coupe Charlie.
+
+En cours de traitement, des reflets, un graphique fictif et parfois deux volutes accompagnent les neurones. Ces dessins n’affichent aucune donnée de la conversation. Les animations fantaisistes sont suspendues en réunion et quand la réduction des animations est activée.
+
+En mode texte, Charlie tient compte des états d’exécution du tour actif, même avec une réponse intermédiaire et un éditeur disponible. Après 30 secondes de travail, il tolère jusqu’à 24 secondes entre deux étapes si aucun signal de fin ou de reprise de la saisie n’apparaît. Un indicateur d’exécution qui revient peut relancer l’animation. Si l’interface masque tout indice de travail, l’attente reste une estimation.
+
+## Les pauses de Charlie
 
 Après 10 secondes de calme, Charlie regarde autour de lui. À 30 secondes, il ouvre *L’humanité pour les nuls*. Il parcourt les lignes, tourne les pages, met ses lunettes à 2 minutes et consulte son horloge à 3 minutes. Après 5 minutes, il bâille. À 7 minutes, il somnole. À 10 minutes, il s’endort et rêve. Les bulles illustrées et les petites surprises restent silencieuses. L’horloge et la batterie sont des illustrations.
 

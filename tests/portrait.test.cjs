@@ -37,9 +37,9 @@ test('Chrome maintient la réflexion puis coupe Charlie sur OFF, même en pleine
           const images=Object.fromEntries(Array.from(document.images,img=>[img.id,img]));
           const key=Object.keys(window).find(k=>/^CharliePerformance[0-9]+$/.test(k));
           const draw=window[key].Avatar.prototype.draw;
-          window[key].Avatar.prototype.draw=function(pose,speech,reading,thought){
+          window[key].Avatar.prototype.draw=function(pose,speech,reading,thought,scene){
             jaw=speech.jaw;workingNow=!!thought?.working;light=thought?.strength||0;
-            return draw.call(this,pose,speech,reading,thought);
+            return draw.call(this,pose,speech,reading,thought,scene);
           };
           window[key]={...window[key],binAssets:async()=>images};
           ${read('avatar.js')}
@@ -66,7 +66,7 @@ test('Chrome maintient la réflexion puis coupe Charlie sur OFF, même en pleine
           const has=attr=>shadow.querySelector('figure').hasAttribute(attr);
           const sent=render(2510);
           const caption=label.textContent.includes('Réfléchit')&&label.getBoundingClientRect().width>0;
-          window.dispatchEvent(new CustomEvent('charlie-presence-v270-mouth',{detail:JSON.stringify({level:.65,round:.1,spread:.2,formant:.3,hiss:.1})}));
+          window.dispatchEvent(new CustomEvent('charlie-presence-v280-mouth',{detail:JSON.stringify({level:.65,round:.1,spread:.2,formant:.3,hiss:.1})}));
           render(2590);
           const speaking=!has('data-thinking') && label.textContent.includes('Voix');
           render(4900);
@@ -113,7 +113,7 @@ test('Chrome maintient la réflexion puis coupe Charlie sur OFF, même en pleine
           const voiceWait=has('data-thinking')&&label.textContent.includes('Réfléchit');
           orb.dataset.voiceState='processing';apply(2,true);render(62300);
           const voiceWork=has('data-thinking');
-          window.dispatchEvent(new CustomEvent('charlie-presence-v270-mouth',{detail:JSON.stringify({level:.61,round:.1,spread:.2,formant:.3,hiss:.1})}));
+          window.dispatchEvent(new CustomEvent('charlie-presence-v280-mouth',{detail:JSON.stringify({level:.61,round:.1,spread:.2,formant:.3,hiss:.1})}));
           render(62350);
           const voiceTalk=!has('data-thinking')&&label.textContent.includes('Voix');
           orb.dataset.voiceState='listening';apply(2,true);render(65000);
@@ -144,7 +144,7 @@ test('Chrome maintient la réflexion puis coupe Charlie sur OFF, même en pleine
           submit.setAttribute('aria-pressed','true');
           partial.querySelector('p').textContent='Je récupère le dernier chiffre publié.';
           partial.querySelector('div').dataset.transcriptFinal='true';
-          const sound=level=>window.dispatchEvent(new CustomEvent('charlie-presence-v270-mouth',
+          const sound=level=>window.dispatchEvent(new CustomEvent('charlie-presence-v280-mouth',
             {detail:JSON.stringify({level,remote:true,round:.1,spread:.2,formant:.3,hiss:.1})}));
           apply(2,true);
           // Keep the mock meter live, just as the browser does between frames.
@@ -164,7 +164,7 @@ test('Chrome maintient la réflexion puis coupe Charlie sur OFF, même en pleine
             querySelector:document.querySelector.bind(document),
             querySelectorAll:document.querySelectorAll.bind(document)
           });
-          const testSignals=window.CharlieThinking270.signals;
+          const testSignals=window.CharlieThinking280.signals;
           const isolated=!testSignals(pageAt('active-id')).threadActive&&testSignals(pageAt('other-id')).threadActive;
           const spinner=thread.querySelector('span');
           spinner.style.display='inline-block';
@@ -186,7 +186,7 @@ test('Chrome maintient la réflexion puis coupe Charlie sur OFF, même en pleine
           lookup.textContent='データ処理';
           apply(2,true);render(75000);
           const toolOnly=workingNow&&light>.9;
-          const activity=window.CharlieThinking270.signals(document);
+          const activity=window.CharlieThinking280.signals(document);
           const stateOnly=activity.toolActive&&!activity.threadActive;
           sound(.85);render(75060);
           const answerTalk=!workingNow&&!has('data-thinking')&&jaw>.03&&label.textContent.includes('Voix');
@@ -194,7 +194,7 @@ test('Chrome maintient la réflexion puis coupe Charlie sur OFF, même en pleine
           lookup.textContent='Searching 7 websites';
           sound(0);apply(2,true);render(75400);render(77400);
           const searchDone=!workingNow&&!has('data-thinking')&&!has('data-reading');
-          const inactive=window.CharlieThinking270.signals(document);
+          const inactive=window.CharlieThinking280.signals(document);
           const noWords=!inactive.toolActive&&!inactive.threadActive;
           lookup.remove();nav.remove();submit.removeAttribute('aria-pressed');
           submit.dataset.testid='send-button';
@@ -221,9 +221,23 @@ test('Chrome maintient la réflexion puis coupe Charlie sur OFF, même en pleine
           document.querySelector('button').click();
           frame(813000);
           const working=has('data-thinking');
+          const job=document.createElement('article');
+          job.dataset.turn='assistant';
+          job.innerHTML='<div data-message-author-role="assistant" data-message-id="draft">...</div><span data-execution-status="running"></span><button data-testid="copy-turn-action-button">+</button>';
+          document.querySelector('main').append(job);
+          const coding=new window.CharlieThinking280.Thinking();
+          const runState=()=>testSignals(document,{element:job.firstElementChild});
+          let longRun=true;
+          for(let second=0;second<1080;second+=3){
+            coding.observe(second,{...runState(),voice:false});
+            if(!coding.active||!coding.frame(second)?.working)longRun=false;
+          }
+          job.querySelector('span').dataset.executionStatus='completed';
+          coding.observe(1080,{...runState(),voice:false});
+          longRun=longRun&&!coding.active;
           apply(5,false);
           const offAgain=!shadow.host.isConnected;
-          const checks={specs,drowsy,asleep,awake,isolated,preamble,noFlash,searching,listing,noText,toolOnly,stateOnly,noWords,answerTalk,searchDone,tabWait,tabTalk,noRestart,textWait,textTalk,voiceIdle,voiceListen,voiceWait,voiceWork,voiceTalk,voiceQuiet,vertical,caption,speaking,sustained,done,despiteHistory,smooth,returned,staysOff,reading,off,restored,working,offAgain,soft:sent<idle+.045&&click<idle+.045};
+          const checks={longRun,specs,drowsy,asleep,awake,isolated,preamble,noFlash,searching,listing,noText,toolOnly,stateOnly,noWords,answerTalk,searchDone,tabWait,tabTalk,noRestart,textWait,textTalk,voiceIdle,voiceListen,voiceWait,voiceWork,voiceTalk,voiceQuiet,vertical,caption,speaking,sustained,done,despiteHistory,smooth,returned,staysOff,reading,off,restored,working,offAgain,soft:sent<idle+.045&&click<idle+.045};
           result.textContent=Object.values(checks).every(Boolean)?'passed':JSON.stringify({...checks,idle,sent,click});
         }catch(e){result.textContent=String(e.stack||e)}
       };

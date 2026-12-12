@@ -1,13 +1,13 @@
-Charlie 2.7.0 · Présence
+Charlie 2.8.0 · Présence
 Chrome et Edge sur Mac et PC
 
 INSTALLER
-1. Décompresse Charlie-2.7.0.zip et conserve le dossier sur ton ordinateur.
+1. Décompresse Charlie-2.8.0.zip et conserve le dossier sur ton ordinateur.
 2. Ouvre chrome://extensions dans Chrome ou edge://extensions dans Edge.
    Désactive les anciennes versions de Charlie. Ferme aussi l’ancienne
    fenêtre de projection.
 3. Active le mode développeur, clique sur « Charger l’extension non empaquetée »
-   et choisis le dossier Charlie-2.7.0 qui contient manifest.json.
+   et choisis le dossier Charlie-2.8.0 qui contient manifest.json.
 4. Retourne dans ChatGPT et tape @ puis sélectionne Charlie-IA Nov 2026.
    Un nouvel appel à @Charlie fonctionne aussi quand l’icône indique OFF.
 
@@ -41,6 +41,15 @@ transcription apparaît. Le livre se referme aussi quand Charlie répond.
 Il est oublié quand tu changes de conversation, masques ou recharges Charlie.
 La lecture ne change ni le micro, ni les sous-titres, ni la conversation.
 Si ton ordinateur réduit les animations, Charlie garde son livre immobile.
+
+LES NOUVEAUTÉS DE LA 2.8
+Laisse Charlie au calme une vingtaine de secondes. Il jette un coup d’œil
+au-dessus de son cadre, selon la place disponible. Vers 50 secondes, il
+choisit une pause selon l’heure locale. D’autres surprises varient selon
+le jour et la durée de présence. Recharge la page pour réinitialiser ce délai.
+Les reflets et le graphique de travail sont décoratifs. En mode texte, les
+indicateurs d’exécution du code peuvent prolonger la réflexion entre les étapes.
+Charlie peut perdre le fil si la page ne signale plus le travail en cours.
 
 LES PAUSES DE CHARLIE
 Après 2 minutes, Charlie met ses lunettes. À 3 minutes, il consulte une

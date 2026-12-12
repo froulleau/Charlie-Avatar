@@ -180,6 +180,20 @@ async function run(){
     await p.evaluate(()=>document.querySelector('#mode').dataset.testid='send-button');
     await expect(idle,'cancel');
     pass('voice exit, generation, cancel');
+    await turn('u-code','user','Q');
+    await turn('a-code','assistant','…');
+    await p.evaluate(()=>{
+      const a=document.getElementById('a-code');
+      const job=document.createElement('span');job.dataset.executionStatus='running';
+      const copy=document.createElement('button');copy.dataset.testid='copy-turn-action-button';
+      a.parentElement.append(job,copy);
+    });
+    await expect(thinking,'coding with available composer');
+    await wait(3400);
+    assert.ok(thinking(await inspect()),'intermediate text prematurely ended coding');
+    await p.evaluate(()=>document.querySelector('[data-execution-status]').dataset.executionStatus='completed');
+    await expect(idle,'coding done');
+    pass('text execution, intermediate footer, stop on completion');
     await p.emulateMedia({reducedMotion:'reduce'});
     await p.setViewportSize({width:822,height:705});
     await p.evaluate(()=>document.querySelector('#current').setAttribute('aria-busy','true'));

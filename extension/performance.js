@@ -1,6 +1,6 @@
 (()=> {
 'use strict';
-if(globalThis.CharliePerformance270)return;
+if(globalThis.CharliePerformance280)return;
 const clamp=(v,lo=0,hi=1)=>Math.max(lo,Math.min(hi,v));
 const ease=v=>{v=clamp(v);return v*v*(3-2*v)};
 const follow=(a,b,dt,speed)=>a+(b-a)*(-Math.expm1(-speed*dt));
@@ -279,9 +279,9 @@ class Avatar{
     this.mouth=new Articulation(images.articulation,makeCanvas);
   }
   draw(a,s,r=null,f=null,scene=null){
-    const life=globalThis.CharlieLife270;
-    const reading=globalThis.CharlieReading270;
-    const thinking=globalThis.CharlieThinking270;
+    const life=globalThis.CharlieLife280;
+    const reading=globalThis.CharlieReading280;
+    const thinking=globalThis.CharlieThinking280;
     if(r)f=null;
     if(f){
       a=thinking.pose(a,f);
@@ -293,21 +293,60 @@ class Avatar{
       if(!s.speaking)s={...s,smile:r.smile*r.focus};
     }
     if(scene)({a,s}=life.pose(a,s,scene));
-    const c=this.ctx,w=this.canvas.width,h=this.canvas.height,scale=h/551;
+    const w=this.canvas.width,h=this.canvas.height,scale=h/551;
+    const effects=globalThis.CharlieMoments280;
+    const rise=scene?.kind==='peek'?scene.fx*scene.room:0;
+    const extra=rise&&this.crown?Math.ceil(h*.34):0;
+    // Render one continuous image, splitting the transparent overhang only at
+    // presentation. No additional hit target, resize or page layout changes.
+    if(this.crown)this.crown.hidden=!extra;
+    if(extra&&(!this.stage||this.stage.width!==w||this.stage.height!==h+extra)){
+      this.stage=this.makeCanvas(w,h+extra);
+      this.crown.width=w;this.crown.height=extra;
+    }
+    const c=extra?this.stage.getContext('2d'):this.ctx;
+    if(extra){c.clearRect(0,0,w,h+extra);c.save();c.translate(0,extra)}
+    const double=scene?.kind==='double'?scene.fx:0;
+    if(double&&(!this.twin||this.twin.width!==w||this.twin.height!==h))this.twin=this.makeCanvas(w,h);
+    if(double){
+      const ctx=this.twin.getContext('2d');ctx.clearRect(0,0,w,h);
+      this.drawPerson(ctx,a,s,r,f,scene,scale,w,h,life,reading,thinking,0);
+    }
     if(this.lastWidth!==w||this.lastHeight!==h){
       this.lastWidth=w;this.lastHeight=h;
       this.bg=c.createRadialGradient(w*.52,h*.43,0,w*.5,h*.45,w*.72);
       this.bg.addColorStop(0,'#2a454c');this.bg.addColorStop(.59,'#142a31');this.bg.addColorStop(1,'#0a1a22');
     }
     c.fillStyle=this.bg;c.fillRect(0,0,w,h);
+    if(scene&&!scene.reduced){
+      c.save();c.translate(w/2-256*scale,h-504*scale);c.scale(scale,scale);
+      effects.behind(c,scene);c.restore();
+    }
+    if(double){
+      const size=1-.36*double;
+      for(const d of [-1,1]){
+        c.save();c.translate(w*(.5+.205*d*double),h);
+        if(d>0)c.globalAlpha=double;
+        c.scale(-d*size,size);
+        c.drawImage(this.twin,-w/2,-h);c.restore();
+      }
+    }else this.drawPerson(c,a,s,r,f,scene,scale,w,h,life,reading,thinking,rise);
+    if(extra){
+      c.restore();
+      const top=this.crown.getContext('2d');
+      top.clearRect(0,0,w,extra);top.drawImage(this.stage,0,0);
+      this.ctx.drawImage(this.stage,0,-extra);
+    }
+  }
+  drawPerson(c,a,s,r,f,scene,scale,w,h,life,reading,thinking,rise){
     c.save();c.translate(w/2-256*scale,h-504*scale);c.scale(scale,scale);
     if(r)this.book.light(c,r);
     c.save();c.translate(256+a.x*.52,509);c.rotate(a.bodyTilt);
-    c.scale(1.12+a.expand,1.04+a.lift/235);c.drawImage(this.images.body,-256,-248,512,253);
+    c.scale(1.12+a.expand,1.04+a.lift/235+.65*rise);c.drawImage(this.images.body,-256,-248,512,253);
     if(scene)life.collar(c,scene);
     c.restore();
     // One transform from the original textures to the display. No strip seams, no small intermediate head canvas.
-    c.save();c.translate(258+a.x+a.yaw*30,346+a.y-.27*a.lift);
+    c.save();c.translate(258+a.x+a.yaw*30,346+a.y-.27*a.lift-125*rise);
     c.rotate(a.roll);c.transform((1+a.advance)*Math.cos(a.yaw*.82),a.pitch*.057,-a.yaw*.041,1+a.advance+a.pitch*.035,0,0);
     c.translate(-258,-346);
     // At rest use the entire face. When the jaw opens, overlap the two
@@ -342,6 +381,9 @@ class Avatar{
         c.save();c.globalAlpha=f.focus;c.drawImage(this.eyeLayer,154,118,210,90);c.restore();
       }
       thinking.lights(c,f);
+    }
+    if(scene?.kind==='dust'){
+      reading.eyes(c,this.images.neutral,{focus:scene.fx,gaze:1,down:.69,thought:0,smile:0,up:0,frown:0,cross:true});
     }
     if(a.blink>.01){
       const n=Math.round(a.blink*15);c.globalAlpha=r?ease((a.blink-.20*r.focus)/.32):ease(a.blink/.24);
@@ -424,5 +466,5 @@ class Conversation{
     return assetPromise;
   }
 
-globalThis.CharliePerformance270=Object.freeze({Avatar,Conversation,TabPlayback,Presence,clamp,normalise,makeCanvas,binAssets});
+globalThis.CharliePerformance280=Object.freeze({Avatar,Conversation,TabPlayback,Presence,clamp,normalise,makeCanvas,binAssets});
 })();

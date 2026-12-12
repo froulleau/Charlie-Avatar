@@ -3,9 +3,9 @@ const assert=require('node:assert/strict');
 require('../extension/reading.js');
 require('../extension/thinking.js');
 require('../extension/performance.js');
-const {Thinking,pose}=global.CharlieThinking270;
-const {Presence,Conversation}=global.CharliePerformance270;
-const {Reader}=global.CharlieReading270;
+const {Thinking,pose}=global.CharlieThinking280;
+const {Presence,Conversation}=global.CharliePerformance280;
+const {Reader}=global.CharlieReading280;
 
 test('le silence et l’ouverture du mode vocal ne déclenchent pas une réflexion',()=>{
   const t=new Thinking();
@@ -438,4 +438,28 @@ test('un nouvel envoi reste en attente si le pied de la réponse précédente es
   assert.ok(t.active);
   t.observe(3,{...old,task:true,reply:true});
   assert.equal(t.active,false);
+});
+
+test('codage texte 18 minutes, sorties intermédiaires, changement de panneau et fin réelle',()=>{
+  const t=new Thinking(),meeting=new Thinking();
+  t.observe(0,{question:true,voice:false,stop:true});
+  for(let second=1;second<1080;second++){
+    const gap=second%120>=105;
+    const work={voice:false,task:true,executingNow:true,ready:true,complete:true,generating:true};
+    t.observe(second,gap?{voice:false}:work);
+    meeting.sync(second+19,t.snapshot(second));
+    assert.equal(t.start,0);
+    assert.ok(t.active&&meeting.active&&t.frame(second).strength>.8||second===1);
+  }
+  t.observe(1080,{voice:false,ready:true,complete:true,task:true});
+  assert.equal(t.active,false);
+  assert.equal(t.frame(1082),null);
+});
+test('retour du calcul après perte des indicateurs, annulation immédiate',()=>{
+  const t=new Thinking();
+  t.observe(0,{voice:false,stop:true});
+  t.observe(100,{voice:false});t.observe(125,{voice:false});
+  assert.equal(t.active,false);
+  t.observe(130,{voice:false,generating:true});assert.ok(t.active);
+  t.observe(131,{voice:false,task:true,cancel:true});assert.ok(!t.active);
 });

@@ -1,9 +1,9 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
-for(const name of ['reading','thinking','performance','life'])require('../extension/'+name+'.js');
-const {Life,pose,dreams}=global.CharlieLife270;
-const {Presence,Conversation}=global.CharliePerformance270;
-const {Reader}=global.CharlieReading270;
+for(const name of ['reading','thinking','performance','moments','life'])require('../extension/'+name+'.js');
+const {Life,pose,dreams}=global.CharlieLife280;
+const {Presence,Conversation}=global.CharliePerformance280;
+const {Reader}=global.CharlieReading280;
 function timeline(seed=51){
   const director=new Life(seed),reader=new Reader(0);
   return {director,at:(t,input={})=>director.frame(t,{idle:t,reading:reader.frame(t),...input})};
@@ -28,7 +28,9 @@ test('les surprises varient et ne se chevauchent pas',()=>{
     const {at,director}=timeline(i*717);
     const order=director.events.map(e=>e.name);
     orders.add(order.join());
-    assert.equal(new Set(order).size,8);
+    assert.equal(new Set(order).size,11);
+    const sorted=director.events.slice().sort((a,b)=>a.at-b.at);
+    for(let i=1;i<sorted.length;i++)assert.ok(sorted[i-1].at+sorted[i-1].length<sorted[i].at);
     for(const ev of director.events){
       const s=at(ev.at+ev.length/2);
       assert.equal(s.kind,ev.name);assert.equal(s.fx,1);
@@ -77,4 +79,42 @@ test('le livre descend sans retenir la parole puis reste fermé au réveil',()=>
   assert.ok(b.lowering.lift<a.lowering.lift);
   assert.equal(at(48.4,{idle:0,talking:true}).lowering,null);
   at(617);assert.equal(at(618,{idle:0}).lowering,null);
+});
+test('le calendrier suit l’heure locale, y compris les fêtes',()=>{
+  const {daily}=global.CharlieMoments280;
+  const moment=(h,day=10,m=11,r=0)=>daily(new Date(2026,m,day,h),()=>r);
+  assert.equal(moment(2),'moon');assert.equal(moment(8),'coffee');assert.equal(moment(13),'lunch');
+  assert.equal(moment(15),'stretch');assert.equal(moment(15,10,11,1),'focus');
+  assert.equal(moment(18,11),'shades');assert.equal(moment(10,25),'hat');assert.equal(moment(14,1,3),'fish');
+});
+test('sortie du cadre au premier repos et interruption par le clavier, la parole ou la réunion',()=>{
+  const {at,director}=timeline();
+  const v=at(19.5);assert.equal(v.kind,'peek');assert.equal(v.fx,1);
+  assert.equal(at(20,{idle:0}).fx,0);
+  for(const name of [...global.CharlieMoments280.regular,...global.CharlieMoments280.rare]){
+    director.events=[{name,at:15,length:9}];
+    assert.equal(at(19).kind,name);
+    for(const key of ['listen','busy','meeting','talking','reduced'])assert.ok(!at(20,{[key]:true}).kind);
+  }
+});
+test('les six surprises rares tournent sur le temps visible et ne sont pas rejouées au retour',()=>{
+  let director=new Life(25);
+  assert.ok(director.nextRare>=7200);
+  director.frame(0);director.frame(12000);
+  assert.ok(director.visibleTime<1);
+  const seen=new Set();
+  for(let i=0;i<6;i++){
+    director.visibleTime=director.nextRare;
+    director=director.nextConversation();
+    const s=director.frame(12200+i,{idle:76});
+    seen.add(s.kind);
+    assert.ok(director.nextRare-director.visibleTime>=7200);
+  }
+  assert.deepEqual(seen,new Set(global.CharlieMoments280.rare));
+});
+test('inertie amortie, réduction et absence de surprises pendant le travail',()=>{
+  const {director,at}=timeline();director.shift(0,-29,30);director.resize(0);
+  assert.ok(at(.01).shoveX<0);assert.ok(at(.8).squeeze>.9);assert.ok(Math.abs(at(2).shoveY)<.01);
+  at(8,{busy:true});assert.equal(at(1070,{busy:true}).work,1062);
+  assert.equal(at(1071,{talking:true}).work,0);assert.equal(at(1072,{meeting:true}).merge,0);
 });

@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  if(globalThis.CharlieThinking270) return;
+  if(globalThis.CharlieThinking280) return;
   const clamp=x=>Math.min(1,Math.max(0,x));
   const ease=x=>(x=clamp(x),x*x*(3-2*x));
   const bell=(x,start,duration)=>Math.sin(Math.PI*clamp((x-start)/duration))**2;
@@ -12,7 +12,8 @@
   const stopSelector=[
     '[data-testid="stop-button"]','[data-testid="stop-generating-button"]',
     '[data-testid="stop-generating"]','[data-testid="stop-streaming-button"]',
-    '[data-action="stop-generating"]'
+    '[data-action="stop-generating"]','[data-testid="composer-stop-button"]',
+    '[data-testid="stop-response-button"]','[data-testid="stop-generating-response-button"]'
   ].join(',');
   function isStop(target){return !!target.closest?.(stopSelector)}
   const generating=[
@@ -127,6 +128,29 @@
     }
     return false;
   }
+  // An intermediate answer can have a copy button even while code runs.
+  // Only accept explicit execution markers belonging to the current exchange.
+  const execution=[
+    'data-turn-status','data-message-status','data-tool-status','data-execution-status','data-run-status'
+  ].flatMap(key=>['running','in_progress','streaming','generating','executing','pending']
+    .map(value=>'['+key+'="'+value+'"]')).join(',');
+  function executing(doc,turn){
+    const scope=doc.querySelector('main,[role="main"]')||doc.body;
+    if(!scope)return false;
+    const nodes=scope.querySelectorAll(execution);
+    if(!nodes.length)return false;
+    const question=[...scope.querySelectorAll(user)].filter(shown).at(-1);
+    for(const node of nodes){
+      if(node.closest('nav,aside,form,'+user+','+done+',[data-turn-status="finished"],[data-turn-status="completed"]')||!shown(node))continue;
+      if(question&&!(question.compareDocumentPosition(node)&4)&&!node.contains(question))continue;
+      const owner=node.closest(turnSelector);
+      if(owner&&turn&&owner!==turn&&!turn.contains(node)&&!owner.contains(turn)&&
+         !(turn.compareDocumentPosition(node)&4))continue;
+      if(!owner&&!node.matches('[data-turn-status]')&&!node.closest(tool+',[data-run-status],[data-execution-status],[data-message-author-role="assistant"]'))continue;
+      return true;
+    }
+    return false;
+  }
   function signals(doc,answer=null){
     const element=answer?.element?.isConnected?answer.element:null;
     const turn=element && (element.closest('[data-testid^="conversation-turn-"],article') ||
@@ -152,8 +176,9 @@
     const voiceProcessing=visible(processing);
     const toolActive=toolWorking(doc,turn);
     const threadActive=threadWorking(doc);
-    const task=toolActive||threadActive;
-    return {stop,ready,complete,task,toolActive,threadActive,voiceProcessing,output:visible(output),listening:visible(listening),
+    const executingNow=executing(doc,turn);
+    const task=executingNow||toolActive||threadActive;
+    return {stop,ready,complete,executingNow,task,toolActive,threadActive,voiceProcessing,output:visible(output),listening:visible(listening),
       generating:stop||task||voiceProcessing||(!complete&&visible(generating))};
   }
 
@@ -188,7 +213,7 @@
       this.start=t;this.end=null;this.success=false;
       this.revision++;
     }
-    observe(t,{generating=false,task=false,listening=false,question=false,reply=false,voice,voiceProcessing=false,cancel=false,complete=false,stop=false,ready=false}={}){
+    observe(t,{executingNow=false,generating=false,task=false,listening=false,question=false,reply=false,voice,voiceProcessing=false,cancel=false,complete=false,stop=false,ready=false}={}){
       this.retryAt=Infinity;
       // A submit event can precede insertion of the new user message.
       // Ignore the old answer's footer until it leaves or a new answer arrives.
@@ -222,7 +247,7 @@
       // In text mode, a finished reply and a ready composer are a handoff.
       // Check this before the task branch can renew its hold on every frame.
       // During a call the composer can remain available through a tool run.
-      if(voice===false && complete && ready && !this.previousFooter && !question && !stop && !voiceProcessing){
+      if(!executingNow && voice===false && complete && ready && !this.previousFooter && !question && !stop && !voiceProcessing){
         this.task=false;this.settled=true;this.resumable=false;
         this.blocked=false;this.quietUntil=0;this.idleSince=null;
         this.finish(t,true);return;
@@ -245,7 +270,8 @@
       // A stale progress widget must not re-open a completed turn.
       if(this.settled && !this.active){
         if(!generating)this.settled=false;
-        if(!reply || !this.resumable)return;
+        if(!this.resumable || !(reply || (generating && !ready && !complete)))return;
+        this.settled=false;
       }
       // A late correction to a spoken question must not restart its fade.
       if(voice && question && this.active && this.vocal && !this.answered)question=false;
@@ -299,7 +325,11 @@
       }
       if(returned || lostProgress || this.answered){
         if(reply || this.idleSince===null)this.idleSince=t;
-        const grace=returned ? (this.sawStop ? .45 : 1.15) : (this.sawStop ? 1.6 : 2.5);
+        // Let a long text job replace its intermediate tool panels. A ready
+        // composer, actual completion or explicit cancellation still wins.
+        const betweenSteps=voice===false&&!ready&&!complete&&!generating&&
+          this.sawProgress&&t-this.start>=30;
+        const grace=betweenSteps ? 24 : returned ? (this.sawStop ? .45 : 1.15) : (this.sawStop ? 1.6 : 2.5);
         const deadline=this.idleSince+grace;
         if(t<deadline){this.retryAt=deadline;return}
         this.settled=true;
@@ -415,5 +445,5 @@
     glow(c,258,28,21,'82,236,237',.24+.14*f.breath);
     c.restore();
   }
-  globalThis.CharlieThinking270=Object.freeze({Thinking,signals,pose,lights,isStop});
+  globalThis.CharlieThinking280=Object.freeze({Thinking,signals,pose,lights,isStop});
 })();

@@ -7,8 +7,8 @@ const {spawnSync} = require('node:child_process');
 const {pathToFileURL} = require('node:url');
 require('../extension/reading.js');
 require('../extension/performance.js');
-const {Reader,pose} = global.CharlieReading270;
-const {Presence,Conversation} = global.CharliePerformance270;
+const {Reader,pose} = global.CharlieReading280;
+const {Presence,Conversation} = global.CharliePerformance280;
 
 test('le livre attend 30 secondes complètes après la dernière activité', () => {
   const r = new Reader(8);
@@ -97,10 +97,10 @@ test('Chrome reconnaît la génération et dessine la lecture puis la réflexion
       <script>
       window.onload=()=>{
         try {
-          const {Presence,Conversation,Avatar,makeCanvas}=CharliePerformance270;
+          const {Presence,Conversation,Avatar,makeCanvas}=CharliePerformance280;
           const images=Object.fromEntries(Array.from(document.images,img=>[img.id,img]));
           const canvas=makeCanvas(300,300), renderer=new Avatar(canvas,images,makeCanvas);
-          const actor=new Presence(4), reader=new CharlieReading270.Reader(0), dialogue=new Conversation();
+          const actor=new Presence(4), reader=new CharlieReading280.Reader(0), dialogue=new Conversation();
           function yellow(t){
             renderer.draw(actor.frame(t,0,false,false),dialogue.frame(t,.03,null,false),reader.frame(t));
             const pixels=canvas.getContext('2d').getImageData(0,0,300,300).data;
@@ -111,7 +111,7 @@ test('Chrome reconnaît la génération et dessine la lecture puis la réflexion
           const before=yellow(29.9), open=yellow(32), page=yellow(40.5);
           reader.active(41);
           const after=yellow(42);
-          const {Thinking,signals}=CharlieThinking270;
+          const {Thinking,signals}=CharlieThinking280;
           const thought=new Thinking(), stop=document.createElement('button');
           stop.dataset.testid='stop-button';
           stop.textContent='Stop';

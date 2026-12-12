@@ -1,13 +1,14 @@
 (() => {
 'use strict';
-if(globalThis.CharlieLife270)return;
+if(globalThis.CharlieLife280)return;
 const clamp=x=>Math.max(0,Math.min(1,x));
 const mix=(x,y,k)=>x+(y-x)*k;
 const smooth=x=>(x=clamp(x),x*x*(3-2*x));
 const ramp=(t,a,b)=>smooth((t-a)/(b-a));
 const span=(t,a,b,fade)=>ramp(t,a,a+fade)*(1-ramp(t,b-fade,b));
-const bell=(t,a,d)=>Math.sin(Math.PI*clamp((t-a)/d))**2;
+const bell=(t,a,d)=>t<=a||t>=a+d?0:Math.sin(Math.PI*(t-a)/d)**2;
 const tau=Math.PI*2;
+const moments=globalThis.CharlieMoments280;
 const dreams=['sheep','earth','coffee','heart','forest','books'];
 
 // The timeline is sampled by the existing animation frame. No timers run in
@@ -19,22 +20,52 @@ class Life {
     this.lastSpeech=-1e6;this.wasTalking=false;this.wasListening=false;this.wasBusy=false;
     this.lean=0;this.night=0;this.wakeFrom=0;this.lastIdle=0;
     this.cursorX=this.cursorY=0;this.book=null;this.lowerAt=null;
+    this.shoveAt=this.smallAt=this.workStart=this.solved=-1e6;
+    this.visibleTime=0;this.nextRare=7200+this.random()*3600;
     this.plan();
+  }
+  nextConversation(){
+    const next=new Life(this.seed);
+    next.visibleTime=this.visibleTime;next.nextRare=this.nextRare;
+    next.rare=this.rare;next.peeked=this.peeked;
+    next.plan();
+    return next;
   }
   random(){this.seed=(Math.imul(this.seed,1664525)+1013904223)>>>0;return this.seed/4294967296}
   plan(){
+    // Draw without replacement, so a short break does not always show the same trick.
     const pick=list=>list.splice(Math.floor(this.random()*list.length),1)[0];
-    const bag=['butterfly','clean','document','battery','heart','collar'];
-    this.events=[16,67,92,139,207,258].map((at,i)=>({at:at+this.random()*(i?8:3),name:pick(bag),length:i?7:5.8}));
-    this.events.push({at:180,name:'clock',length:7},{at:228+this.random()*8,name:'joke',length:5});
+    const seen=new Set(this.peeked?[]:['peek']);
+    const varied=()=>{
+      if(!this.bag?.some(x=>!seen.has(x)))this.bag=[...moments.regular];
+      const name=pick(this.bag.filter(x=>!seen.has(x)));
+      this.bag.splice(this.bag.indexOf(name),1);seen.add(name);
+      return name;
+    };
+    this.events=[16,68,94,140,207,260,329,393].map((at,i)=>({
+      at:at+this.random()*(i?6:1),name:!i&&!this.peeked?'peek':varied(),length:i?9:7
+    }));
+    this.events.push({at:49,name:'daily',length:9},{at:180,name:'clock',length:7},
+      {at:228+this.random()*8,name:'joke',length:5});
     this.offset=Math.floor(this.random()*dreams.length);
   }
+  shift(t,dx,dy){
+    this.shoveAt=t;this.dx=clamp(dx/60+.5)*2-1;this.dy=clamp(dy/60+.5)*2-1;
+  }
+  resize(t){this.smallAt=t}
   pointer(t,x,y){this.cursorAt=t;this.cursorX=x;this.cursorY=y}
   drag(t){this.dragAt=t}
   heard(t){if(t-this.heardAt>2)this.heardAt=t}
-  frame(t,{idle=0,listen=false,talking=false,busy=false,meeting=false,reduced=false,reading=null}={}){
+  frame(t,{idle=0,listen=false,talking=false,busy=false,meeting=false,reduced=false,reading=null,wall=null,side=-1,room=1}={}){
     const dt=Math.max(0,Math.min(.1,t-this.at));this.at=t;
+    if(!meeting&&!reduced)this.visibleTime+=dt;
     if(idle<1&&this.lastIdle>12)this.plan();
+    if(busy&&!this.wasBusy)this.workStart=t;
+    if(this.wasBusy&&!busy&&!listen&&!meeting&&!talking&&t-this.workStart>2)this.solved=t;
+    if(busy||listen||talking||meeting||reduced)this.solved=-1e6;
+    if(!this.clock||this.clockAt>t||t-this.clockAt>=1||wall){
+      this.clock=wall||new Date();this.clockAt=t;
+    }
     this.lastIdle=idle;
     if(listen&&!this.wasListening&&t-this.lastSpeech<1.3)this.interruptAt=t;
     if(!listen&&this.wasListening)this.heard(t);
@@ -63,12 +94,26 @@ class Life {
     const yawn=bell(age,300,5.1)+bell(age,378,4.7);
     const look=span(age,10,15,1.3);
     const event=age>0&&this.events.find(e=>age>=e.at&&age<e.at+e.length);
+    if(event&&!event.entered){
+      event.entered=true;
+      if(event.name==='daily'){
+        event.name=moments.daily(this.clock,()=>this.random());
+        const duplicate=this.events.find(e=>e!==event&&e.name===event.name);
+        if(duplicate)duplicate.name='focus';
+      }
+      if(event.name==='peek')this.peeked=true;
+      else if(this.visibleTime>=this.nextRare&&event.name!=='clock'){
+        if(!this.rare?.length)this.rare=[...moments.rare];
+        event.name=this.rare.splice(Math.floor(this.random()*this.rare.length),1)[0];
+        this.nextRare=this.visibleTime+7200+this.random()*5400;
+      }
+    }
     const u=event?(age-event.at)/event.length:0;
     const fx=event?span(u,0,1,.21):0;
     const kind=event?.name||'';
     const glasses=span(age,120,296,1.3);
     const cursor=quiet&&!event&&age<295?span(t-this.cursorAt,-.12,.98,.29):0;
-    const attention=['clock','document','butterfly','battery','clean','collar'].includes(kind)?fx:0;
+    const attention=kind&&!['joke','heart'].includes(kind)?fx:0;
     const lift=1-ramp(age,295,298);
     // A book that was already put down must not pop back into view on wake.
     if(age<30||age>=298||wake>.01)reading=null;
@@ -96,7 +141,13 @@ class Life {
     const butterfly=kind==='butterfly';
     const bx=74+375*u+32*Math.sin(12*u),by=113+56*Math.sin(8*u)-56*Math.sin(3*u);
     const state=sleep?'sleep':doze?'doze':yawn>.01?'yawn':kind|| (glasses?'glasses':reading?'book':look?'look':'normal');
-    return {t,age,reading,lowering,kind,u,fx,glasses,rest,doze,sleep,nod,jerk,yawn,look,wake,state,dream,bubble,dreamTime,
+    const inertia=quiet?Math.exp(-5*(t-this.shoveAt))*Math.cos(11*(t-this.shoveAt)):0;
+    const work=busy&&!talking&&!listen&&!meeting?t-this.workStart:0;
+    const hour=this.clock.getHours();
+    return {t,age,reading,lowering,side,room,work,night:!meeting&&(hour<6||hour>=22),
+      shoveX:(this.dx||0)*inertia,shoveY:(this.dy||0)*inertia,
+      squeeze:quiet&&age<10?bell(t,this.smallAt,1.6):0,merge:bell(t,this.solved,1.25),
+      kind,u,fx,glasses,rest,doze,sleep,nod,jerk,yawn,look,wake,state,dream,bubble,dreamTime,
       lean:this.lean,smile:bell(t,this.heardAt,1.6),interrupt:bell(t,this.interruptAt,.84),
       flash:Math.max(bell(t,this.finishAt,.89),bell(t,this.breathAt,.68)*.48)*(meeting?.48:1),
       breath:bell(t,this.breathAt,.76),drag,attention,cursor,cx:this.cursorX,cy:this.cursorY,
@@ -141,7 +192,7 @@ function pose(a,s,v){
     a.y-=jerk*12;a.roll+=jerk*.062;
     a.blink=Math.max(a.blink,ramp(rest,.12,.76),.2*doze);
   }
-  return {a,s};
+  return moments.act(a,s,v);
 }
 const mint='#89f9ed',ice='#e4ffff',gold='#ffd384',navy='#102940';
 function line(c,path,color,width=2){
@@ -188,7 +239,8 @@ function glasses(c,k,t){
 function face(c,v){
   if(v.reduced)return;
   c.save();c.lineJoin=c.lineCap='round';
-  if(v.glasses)glasses(c,v.glasses,v.t);
+  if(v.glasses||v.kind==='fog')glasses(c,Math.max(v.glasses,v.kind==='fog'?v.fx:0),v.t);
+  moments.mask(c,v);
   if(v.flash>.001){
     c.save();c.globalAlpha=v.flash;
     glow(c,258,31,45,'#70fffbbd');star(c,258,31,13+7*v.flash,ice);
@@ -341,6 +393,7 @@ function collar(c,v){
 function foreground(c,v){
   if(v.reduced)return;
   c.save();c.lineJoin=c.lineCap='round';
+  moments.front(c,v);
   if(v.rest>.001)night(c,v);
   if(v.fx>0){
     c.globalAlpha=v.fx;
@@ -358,5 +411,5 @@ function foreground(c,v){
   }
   c.restore();
 }
-globalThis.CharlieLife270=Object.freeze({Life,pose,face,collar,foreground,dreams:Object.freeze(dreams)});
+globalThis.CharlieLife280=Object.freeze({Life,pose,face,collar,foreground,dreams:Object.freeze(dreams)});
 })();
