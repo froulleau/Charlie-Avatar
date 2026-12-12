@@ -3,9 +3,9 @@ const assert=require('node:assert/strict');
 require('../extension/reading.js');
 require('../extension/thinking.js');
 require('../extension/performance.js');
-const {Thinking,pose}=global.CharlieThinking267;
-const {Presence,Conversation}=global.CharliePerformance267;
-const {Reader}=global.CharlieReading267;
+const {Thinking,pose}=global.CharlieThinking268;
+const {Presence,Conversation}=global.CharliePerformance268;
+const {Reader}=global.CharlieReading268;
 
 test('le silence et l’ouverture du mode vocal ne déclenchent pas une réflexion',()=>{
   const t=new Thinking();
@@ -333,4 +333,50 @@ test('en vocal, la lumière disparaît rapidement au premier mouvement de parole
   }
   t.observe(3,{voice:true,voiceProcessing:true,reply:true});
   assert.equal(t.frame(3.1),null);
+});
+
+test('recherche web en vocal après une annonce, micro coupé et réponse précédente terminée',()=>{
+  const t=new Thinking(),meeting=new Thinking();
+  const search={voice:true,task:true,ready:true,complete:true};
+  t.observe(0,{voice:true,question:true});
+  t.speak(1);
+  t.observe(1.05,search);
+  assert.equal(t.active,false);
+  assert.equal(t.retryAt,1.55);
+  t.speak(1.3);
+  t.observe(1.7,search);
+  assert.equal(t.active,false);
+  t.observe(1.9,search);
+  assert.equal(t.active,true);
+  for(const s of [2.4,8,90,300]){
+    t.observe(s,search);
+    assert.equal(t.start,1.9);
+    meeting.sync(s+8,t.snapshot(s));
+    assert.equal(meeting.frame(s+8).working,true);
+  }
+  t.speak(301);
+  assert.equal(t.active,false);
+  t.observe(301.1,{voice:true,complete:true,ready:true});
+  t.observe(305,{voice:true,complete:true,ready:true});
+  assert.equal(t.frame(305),null);
+});
+
+test('fin, annulation et nouvelle question pendant une recherche',()=>{
+  for(const stop of [{cancel:true,task:true},{listening:true,task:true},{ready:true}]){
+    const t=new Thinking();
+    t.speak(0);
+    t.observe(1,{voice:true,task:true});
+    t.observe(2,{voice:true,...stop});
+    t.observe(4,{voice:true,...stop,cancel:false});
+    assert.equal(t.active,false);
+  }
+});
+
+test('les libellés de recherche doivent être en cours et autonomes',()=>{
+  const {workLabel}=global.CharlieThinking268;
+  for(const s of ['Searching 7 websites','Searching 1 website…','Searching the web',
+    'Recherche sur 7 sites Web','Consultation de 3 sources','Recherche dans 5 sites internet…'])
+    assert.ok(workLabel(s),s);
+  for(const s of ['Searched 7 websites','7 sites consultés','La recherche sur 7 sites Web est finie',
+    'Searching 7 websites is useful','Recherche','Je reviens vite',''])assert.equal(workLabel(s),false,s);
 });

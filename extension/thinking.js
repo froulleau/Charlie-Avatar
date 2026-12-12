@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  if(globalThis.CharlieThinking267) return;
+  if(globalThis.CharlieThinking268) return;
   const clamp=x=>Math.min(1,Math.max(0,x));
   const ease=x=>(x=clamp(x),x*x*(3-2*x));
   const bell=(x,start,duration)=>Math.sin(Math.PI*clamp((x-start)/duration))**2;
@@ -70,6 +70,55 @@
     'button[aria-label="Bonne réponse" i]','button[aria-label="Good response" i]'
   ].join(',');
   const turnSelector='[data-testid^="conversation-turn-"],[data-turn],article';
+  // Voice can announce a search, then show its progress outside the spoken
+  // message. Only match short, present-tense UI labels, not arbitrary prose.
+  function workLabel(raw){
+    if(!raw||raw.length>140)return false;
+    const label=raw.normalize('NFKD').replace(/[\u0300-\u036f\u200b-\u200d\ufeff]/g,'')
+      .toLowerCase().replace(/\s+/g,' ').trim().replace(/[. …]+$/,'');
+    return /^(?:searching|browsing|reading|checking|consulting)(?: (?:the web|online|(?:through )?(?:\d+ )?(?:web ?sites?|sites?|web ?pages?|sources?|results?)))$/.test(label)||
+      /^(?:recherche|consultation|lecture|analyse|exploration)(?: en cours)?(?: (?:sur le (?:web|net)|en ligne|(?:(?:sur|dans|de|parmi) )?(?:\d+ )?(?:sites?(?: web| internet)?|pages?(?: web)?|sources?|resultats?)))(?: en cours)?$/.test(label);
+  }
+  const taskStatus='[role="status"],[aria-live="polite"],[data-testid*="tool" i],[data-testid*="search" i],[data-message-author-role="tool"]';
+  const skipTask='form,footer,header,nav,aside,[hidden],[inert],textarea,[contenteditable="true"],.sr-only,pre,code,svg,script,style';
+  const userTaskBoundary='[data-turn="user"],[data-message-author-role="user"],[data-speaker="user"],.user-message-bubble,[class*="bg-user-message"],[data-testid="user-message"]';
+  function currentTask(doc){
+    const scope=doc.querySelector('main,[role="main"]')||doc.body;
+    if(!scope)return false;
+    // Walk backwards only through the tail of this conversation. Stop at
+    // a newer answer, user message or completed turn, even on a long page.
+    const tree=doc.createTreeWalker(scope,NodeFilter.SHOW_ELEMENT|NodeFilter.SHOW_TEXT);
+    let tail=scope;
+    while(tail.lastChild)tail=tail.lastChild;
+    tree.currentNode=tail;
+    for(let n=tail,left=220;n&&n!==scope&&left>0;n=tree.previousNode(),left--){
+      const text=n.nodeType===3;
+      const el=text?n.parentElement:n;
+      if(!el)continue;
+      const skipped=el.closest(skipTask);
+      if(skipped&&scope.contains(skipped)){tree.currentNode=skipped;continue}
+      if(!text&&n.matches(actions)&&n.getClientRects().length)return false;
+      if(el.closest(userTaskBoundary))return false;
+      const marker=el.closest(taskStatus+',button,[role="button"]');
+      const raw=text?n.nodeValue:n.getAttribute('aria-label');
+      if(!text&&marker&&n.matches('[data-state="running"],[data-tool-status="in_progress"],[data-status="running"]')&&n.getClientRects().length)return true;
+      if(!raw?.trim())continue;
+      const prose=!marker&&el.closest('.markdown,blockquote,p');
+      if(prose&&!prose.querySelector('svg')&&el.getClientRects().length)return false;
+      if(!/^\s*(search|brows|read|check|consult|recher|lectur|analys|explor)/i.test(raw))continue;
+      if(!el.getClientRects().length||getComputedStyle(el).visibility==='hidden')continue;
+      if(el.closest('[data-state="complete"],[data-status="completed"],[data-tool-status="completed"]'))continue;
+      if(workLabel(raw))return true;
+      if(marker&&/^(searching|browsing|recherche en cours|recherche web|consultation en cours)[. …]*$/i.test(raw.trim()))return true;
+      // The label may split the verb, the counter and “websites” into spans.
+      for(let node=el,depth=0;node&&node!==scope&&depth<3;node=node.parentElement,depth++){
+        const s=node.textContent;
+        if(s.length>140)break;
+        if(workLabel(s))return true;
+      }
+    }
+    return false;
+  }
   function signals(doc,answer=null){
     // Prefer the outer turn. The action row is often a sibling of the message.
     const element=answer?.element?.isConnected?answer.element:null;
@@ -105,8 +154,9 @@
     // A real Stop control has priority over an early footer. A leftover
     // spinner on a finished response never overrides the final actions.
     const voiceProcessing=visible(processing);
-    return {stop,ready,complete,voiceProcessing,output:visible(output),listening:visible(listening),
-      generating:stop || voiceProcessing || (!complete && visible(generating))};
+    const task=currentTask(doc);
+    return {stop,ready,complete,task,voiceProcessing,output:visible(output),listening:visible(listening),
+      generating:stop || task || voiceProcessing || (!complete && visible(generating))};
   }
 
   // A single clock in the ChatGPT tab drives both views. The projector
@@ -117,6 +167,7 @@
       this.answered=false;this.blocked=false;this.hold=0;this.resumable=false;
       this.quietUntil=0;this.spokeAt=-Infinity;
       this.userSpeaking=false;this.vocal=false;this.voiceProcessing=false;
+      this.task=false;this.cancelledTask=false;
       this.retryAt=Infinity;
       this.sawStop=false;this.sawProgress=false;this.wasBusy=false;this.settled=false;
       this.idleSince=null;
@@ -133,13 +184,17 @@
       this.blocked=true;
       this.resumable=false;
       this.finish(t,true);
+      if(this.task)this.retryAt=t+.55;
     }
     startAnswer(t){
       this.start=t;this.end=null;this.success=false;
       this.revision++;
     }
-    observe(t,{generating=false,listening=false,question=false,reply=false,voice,voiceProcessing=false,cancel=false,complete=false,stop=false,ready=false}={}){
+    observe(t,{generating=false,task=false,listening=false,question=false,reply=false,voice,voiceProcessing=false,cancel=false,complete=false,stop=false,ready=false}={}){
       this.retryAt=Infinity;
+      if(!task||question)this.cancelledTask=false;
+      if(cancel&&task)this.cancelledTask=true;
+      this.task=task&&!this.cancelledTask&&!listening;
       const ended=voice && this.userSpeaking && !listening;
       const processingStarted=voiceProcessing && !this.voiceProcessing;
       this.voiceProcessing=voiceProcessing;
@@ -161,6 +216,21 @@
       if(question || stop)this.settled=false;
       if(cancel){
         this.blocked=true;this.spokeAt=-Infinity;this.resumable=false;this.finish(t,false);return;
+      }
+      // A spoken preamble is not the final answer. A live search is stronger
+      // evidence than the footer of that preamble or the always-ready composer.
+      if(this.cancelledTask)return;
+      if(this.task){
+        if(t-this.spokeAt<.55){this.retryAt=this.spokeAt+.55;return}
+        this.blocked=this.settled=this.resumable=false;
+        this.quietUntil=0;this.idleSince=null;
+        if(!this.active){
+          this.vocal=!!voice||Number.isFinite(this.spokeAt);
+          this.answered=false;this.sawStop=false;
+          this.startAnswer(t);
+        }
+        this.sawProgress=true;this.wasBusy=true;this.hold=t+120;
+        return;
       }
       // A stale progress widget must not re-open a completed turn.
       if(this.settled && !this.active){
@@ -335,5 +405,5 @@
     glow(c,258,28,21,'82,236,237',.24+.14*f.breath);
     c.restore();
   }
-  globalThis.CharlieThinking267=Object.freeze({Thinking,signals,pose,lights,isStop});
+  globalThis.CharlieThinking268=Object.freeze({Thinking,signals,pose,lights,isStop,workLabel});
 })();

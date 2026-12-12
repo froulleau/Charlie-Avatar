@@ -1,13 +1,13 @@
-Charlie 2.6.7 · Charlie réfléchit
+Charlie 2.6.8 · Charlie réfléchit
 Chrome et Edge sur Mac et PC
 
 INSTALLER
-1. Décompresse Charlie-2.6.7.zip et conserve le dossier sur ton ordinateur.
+1. Décompresse Charlie-2.6.8.zip et conserve le dossier sur ton ordinateur.
 2. Ouvre chrome://extensions dans Chrome ou edge://extensions dans Edge.
    Désactive les anciennes versions de Charlie. Ferme aussi l’ancienne
    fenêtre de projection.
 3. Active le mode développeur, clique sur « Charger l’extension non empaquetée »
-   et choisis le dossier Charlie-2.6.7 qui contient manifest.json.
+   et choisis le dossier Charlie-2.6.8 qui contient manifest.json.
 4. Retourne dans ChatGPT et tape @ puis sélectionne Charlie-IA Nov 2026.
    Un nouvel appel à @Charlie fonctionne aussi quand l’icône indique OFF.
 
@@ -18,6 +18,9 @@ Charlie prend la parole. Le portrait et la projection suivent le même rythme.
 En conversation vocale, la lumière démarre dès que l’interface signale
 la fin de ta question ou le travail de ChatGPT. Si ces indices manquent,
 Charlie utilise les messages visibles. Le silence seul ne déclenche rien.
+Si Charlie annonce une recherche, la lumière revient pendant la consultation
+des sites, même si tu coupes ton micro dans ChatGPT. Elle s’estompe dès
+que Charlie reprend la parole.
 La parole prend la priorité sur la réflexion. Quand le volume précis manque,
 Charlie estime le mouvement des lèvres grâce au son signalé par le navigateur
 ou à la transcription de la réponse vocale.
