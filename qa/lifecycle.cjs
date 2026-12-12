@@ -26,7 +26,7 @@ async function until(get,test,label,timeout=6500){
 async function run(){
   const context=await chromium.launchPersistentContext('',{
     channel:'chromium',headless:process.platform!=='linux',viewport:{width:1360,height:840},serviceWorkers:'allow',
-    args:['--disable-extensions-except='+extension,'--load-extension='+extension,
+    args:['--allow-loopback-in-peer-connection','--disable-extensions-except='+extension,'--load-extension='+extension,
       '--autoplay-policy=no-user-gesture-required','--disable-background-timer-throttling',
       '--disable-renderer-backgrounding','--disable-backgrounding-occluded-windows']
   });
@@ -167,53 +167,6 @@ async function run(){
       }
       pass('voice '+lang+' muted='+mute+' signal='+k+' speech → work → speech → idle');
     }
-    // Keep the receiver live through a silent search. No dials to external
-    // signalling services, no microphone, only the received stream plays in the test browser.
-    await p.evaluate(async()=>{
-      await window.sound.close();
-      document.querySelector('#mode').dataset.testid='voice-mode-unmute';
-      const ctx=new AudioContext(),osc=ctx.createOscillator(),gain=ctx.createGain();
-      const dest=ctx.createMediaStreamDestination();
-      osc.connect(gain);gain.connect(dest);
-      osc.frequency.value=560;gain.gain.value=.18;osc.start();
-      const a=new RTCPeerConnection({iceServers:[]}),b=new RTCPeerConnection({iceServers:[]});
-      window.gain=gain;window.sound=ctx;window.localCall=[a,b];
-      async function exchange(sender,receiver,sdp){
-        const done=new Promise((resolve,reject)=>{
-          const timeout=setTimeout(()=>reject(new Error('ICE timeout')),9000);
-          sender.onicecandidate=e=>{if(!e.candidate){clearTimeout(timeout);resolve()}};
-        });
-        await sender.setLocalDescription(sdp);await done;
-        await receiver.setRemoteDescription(sender.localDescription);
-      }
-      const output=window.remoteAudio=new Audio();
-      document.body.append(output);
-      b.ontrack=e=>{output.srcObject=new MediaStream([e.track]);};
-      a.addTrack(dest.stream.getAudioTracks()[0],dest.stream);
-      await ctx.resume();
-      await exchange(a,b,await a.createOffer());
-      await exchange(b,a,await b.createAnswer());
-      await Promise.race([output.play(),new Promise((_,reject)=>setTimeout(()=>reject(new Error('play timeout '+b.connectionState)),10000))]);
-    });
-    const incoming=()=>p.evaluate(async()=>{
-      const peer=window.localCall[1];
-      const stats=[...(await peer.getStats()).values()].find(x=>x.type==='inbound-rtp'&&x.kind==='audio');
-      return {state:peer.connectionState,packets:stats?.packetsReceived,energy:stats?.totalAudioEnergy};
-    });
-    await until(incoming,s=>s.state==='connected'&&s.packets>5&&s.energy>0,'no inbound audio',10000);
-    await expect(speaking,'WebRTC output',10000);
-    await p.evaluate(()=>document.querySelector('#current').setAttribute('aria-busy','true'));
-    await tone(0);await expect(thinking,'WebRTC processing');
-    await wait(3200);assert.ok(thinking(await inspect()),'silent RTC track');
-    assert.equal((await incoming()).state,'connected');
-    await tone(.18);await expect(speaking,'WebRTC resumes');
-    await p.evaluate(()=>{
-      document.querySelector('#current').removeAttribute('aria-busy');
-      window.remoteAudio.pause();window.remoteAudio.srcObject=null;window.remoteAudio.remove();
-      window.localCall.forEach(peer=>peer.close());
-    });
-    await expect(idle,'WebRTC close');
-    pass('loopback WebRTC, live silent track, processing and answer');
     await p.evaluate(async()=>{
       await window.sound.close();
       document.querySelector('#mode').dataset.testid='stop-button';
@@ -260,6 +213,55 @@ async function run(){
     await p.bringToFront();await chip();await expect(live,'new choice');
     await p.evaluate(()=>{history.pushState({},'','/c/new');document.querySelector('#chat').replaceChildren()});
     await wait(3000);assert.ok(idle(await inspect()));
+    await p.evaluate(()=>document.querySelector('#current').href='/c/new');
+    // Keep the receiver live through a silent search. No dials to external
+    // signalling services, no microphone, only the received stream plays in the test browser.
+    await p.evaluate(async()=>{
+
+      document.querySelector('#mode').dataset.testid='voice-mode-unmute';
+      const ctx=new AudioContext(),osc=ctx.createOscillator(),gain=ctx.createGain();
+      const dest=ctx.createMediaStreamDestination();
+      osc.connect(gain);gain.connect(dest);
+      osc.frequency.value=560;gain.gain.value=.18;osc.start();
+      const a=new RTCPeerConnection({iceServers:[]}),b=new RTCPeerConnection({iceServers:[]});
+      window.gain=gain;window.sound=ctx;window.localCall=[a,b];
+      async function exchange(sender,receiver,sdp){
+        const done=new Promise((resolve,reject)=>{
+          const timeout=setTimeout(()=>reject(new Error('ICE timeout')),9000);
+          sender.onicecandidate=e=>{if(!e.candidate){clearTimeout(timeout);resolve()}};
+        });
+        await sender.setLocalDescription(sdp);await done;
+        await receiver.setRemoteDescription(sender.localDescription);
+      }
+      const output=window.remoteAudio=new Audio();
+      document.body.append(output);
+      b.ontrack=e=>{output.srcObject=new MediaStream([e.track]);};
+      a.addTrack(dest.stream.getAudioTracks()[0],dest.stream);
+      await ctx.resume();
+      await exchange(a,b,await a.createOffer());
+      await exchange(b,a,await b.createAnswer());
+      await Promise.race([output.play(),new Promise((_,reject)=>setTimeout(()=>reject(new Error('play timeout '+b.connectionState)),10000))]);
+    });
+    const incoming=()=>p.evaluate(async()=>{
+      const peer=window.localCall[1];
+      const stats=[...(await peer.getStats()).values()].find(x=>x.type==='inbound-rtp'&&x.kind==='audio');
+      return {state:peer.connectionState,packets:stats?.packetsReceived,energy:stats?.totalAudioEnergy};
+    });
+    await until(incoming,s=>s.state==='connected'&&s.packets>5&&s.energy>0,'no inbound audio',10000);
+    await expect(speaking,'WebRTC output',10000);
+    await p.evaluate(()=>document.querySelector('#current').setAttribute('aria-busy','true'));
+    await tone(0);await expect(thinking,'WebRTC processing');
+    await wait(3200);assert.ok(thinking(await inspect()),'silent RTC track');
+    assert.equal((await incoming()).state,'connected');
+    await tone(.18);await expect(speaking,'WebRTC resumes');
+    await p.evaluate(()=>{
+      document.querySelector('#current').removeAttribute('aria-busy');
+      window.remoteAudio.pause();window.remoteAudio.srcObject=null;window.remoteAudio.remove();
+      window.localCall.forEach(peer=>peer.close());
+    });
+    await expect(idle,'WebRTC close');
+    pass('loopback WebRTC, live silent track, processing and answer');
+    await p.evaluate(()=>window.sound.close());
     for(let i=0;i<5;i++){
       await flip();await expect(off,'off '+i);
       await flip();await expect(live,'on '+i);

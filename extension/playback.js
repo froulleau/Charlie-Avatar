@@ -28,6 +28,37 @@
       return result;
     }});
   }
+  // Some receivers have no usable RTP audioLevel extension. Measure only
+  // inbound audio energy between two reports, never a microphone or sender.
+  let levels=new WeakMap();
+  function receivedEnergy(receiver,now){
+    if(typeof receiver.getStats!=='function')return 0;
+    let state=levels.get(receiver);
+    if(!state){
+      state={pending:false,next:0,at:-Infinity,level:0};
+      levels.set(receiver,state);
+    }
+    if(!state.pending&&now>=state.next){
+      state.pending=true;state.next=now+.08;
+      receiver.getStats().then(report=>{
+        if(!active||levels.get(receiver)!==state)return;
+        for(const row of report.values()){
+          if(row.type!=='inbound-rtp'||(row.kind||row.mediaType)!=='audio')continue;
+          const dt=row.totalSamplesDuration-state.duration;
+          const delta=row.totalAudioEnergy-state.energy;
+          const valid=state.id===row.id&&dt>0&&dt<.5&&delta>=0;
+          const amplitude=valid?Math.sqrt(delta/dt):row.audioLevel;
+          // Do not renew a stale level after the packet counter stalls.
+          if(row.packetsReceived!==undefined&&row.packetsReceived===state.packets)continue;
+          state.id=row.id;state.packets=row.packetsReceived;
+          state.duration=row.totalSamplesDuration;state.energy=row.totalAudioEnergy;
+          state.level=Number.isFinite(amplitude)?cap(amplitude):0;
+          state.at=performance.now()/1000;
+        }
+      }).catch(()=>{}).finally(()=>{state.pending=false});
+    }
+    return now-state.at<.22?state.level:0;
+  }
   function remoteLevel(now){
     let rms=-1;
     for(const ref of calls){
@@ -38,12 +69,17 @@
         if(!track||track.kind!=='audio'||track.readyState!=='live'||track.muted||!track.enabled)continue;
         // A live remote track identifies a voice session even between packets.
         rms=Math.max(0,rms);
+        let packetLevel=0;
         try{
           for(const packet of receiver.getSynchronizationSources()){
             const age=now*1000-packet.timestamp;
-            if(Number.isFinite(packet.audioLevel)&&age>=-30&&age<180)rms=Math.max(rms,packet.audioLevel);
+            if(Number.isFinite(packet.audioLevel)&&age>=-30&&age<180)packetLevel=Math.max(packetLevel,packet.audioLevel);
           }
+          rms=Math.max(rms,packetLevel);
         }catch{}
+        if(packetLevel<.003){
+          try{rms=Math.max(rms,receivedEnergy(receiver,now))}catch{}
+        }
       }
     }
     return rms;
@@ -174,7 +210,7 @@
     document.querySelectorAll('audio,video').forEach(watch);timer=setInterval(sample,24);
   }
   function end(){
-    active=false;clearInterval(timer);
+    active=false;levels=new WeakMap();clearInterval(timer);
     document.removeEventListener('playing',pagePlaying,true);window.removeEventListener('pointerdown',resume,true);window.removeEventListener('keydown',resume,true);
     while(restorers.length)restorers.pop()();
     for(const key of [...inputs.keys()])remove(key);
