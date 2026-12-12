@@ -55,18 +55,21 @@
   // are monotonic seconds, expressed relative to the receiving window.
   class Reader {
     constructor(t) {
-      this.last=t; this.bookmark=0; this.exit=null;
+      this.last=t; this.bookmark=0; this.exit=null; this.displayed=false;
     }
     active(t) {
       if (t<this.last) return false;
       const age=t-this.last-delay;
-      if (age>=0) {
+      // After tab suspension the idle clock may have advanced by minutes
+      // without a single book frame. Never animate closing an unseen book.
+      if (age>=0 && this.displayed) {
         this.exit={at:t,age,mark:this.bookmark};
         this.bookmark=(this.bookmark+Math.max(0,age-rise))%cycle;
         // Don't resume with a page suspended in the air.
         const position=script(this.bookmark);
         if (position.turn>0) this.bookmark=(this.bookmark+(1-position.turn)*1.20+.05)%cycle;
       }
+      this.displayed=false;
       this.last=t;
       return age>=0;
     }
@@ -90,6 +93,7 @@
         age=this.exit.age; mark=this.exit.mark;
       }
       const lift=reduced?1:ease(age/rise)*(1-ease(out));
+      this.displayed=age>=0 && !out && t-this.last>=delay && lift>0;
       const elapsed=reduced ? .46 : mark+Math.max(0,age-rise);
       const pose=script(elapsed);
       const settle=reduced?0:wave(age,.73,.77);

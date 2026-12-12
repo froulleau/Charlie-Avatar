@@ -138,3 +138,13 @@ test('Chrome reconnaît la génération et dessine la lecture puis la réflexion
     assert.equal(run.stdout.match(/<output id="result">([^<]+)<\/output>/)?.[1],'passed');
   } finally { fs.rmSync(tmp,{force:true,recursive:true,maxRetries:3}); }
 });
+
+test('une suspension de l’onglet pendant le travail ne fait pas surgir le livre',()=>{
+  const reader=new Reader(0);
+  assert.equal(reader.frame(5),null);
+  reader.active(75);
+  assert.equal(reader.frame(75),null);
+  assert.equal(reader.snapshot(75).mark,0);
+  assert.equal(reader.frame(104.9),null);
+  assert.equal(reader.frame(107).lift,1);
+});
