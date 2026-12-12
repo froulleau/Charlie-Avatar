@@ -25,7 +25,7 @@ async function until(get,test,label,timeout=6500){
 }
 async function run(){
   const context=await chromium.launchPersistentContext('',{
-    headless:false,viewport:{width:1360,height:840},serviceWorkers:'allow',
+    channel:'chromium',headless:process.platform!=='linux',viewport:{width:1360,height:840},serviceWorkers:'allow',
     args:['--disable-extensions-except='+extension,'--load-extension='+extension,
       '--autoplay-policy=no-user-gesture-required','--disable-background-timer-throttling',
       '--disable-renderer-backgrounding','--disable-backgrounding-occluded-windows']

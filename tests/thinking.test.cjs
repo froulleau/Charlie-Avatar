@@ -3,9 +3,9 @@ const assert=require('node:assert/strict');
 require('../extension/reading.js');
 require('../extension/thinking.js');
 require('../extension/performance.js');
-const {Thinking,pose}=global.CharlieThinking269;
-const {Presence,Conversation}=global.CharliePerformance269;
-const {Reader}=global.CharlieReading269;
+const {Thinking,pose}=global.CharlieThinking2610;
+const {Presence,Conversation}=global.CharliePerformance2610;
+const {Reader}=global.CharlieReading2610;
 
 test('le silence et l’ouverture du mode vocal ne déclenchent pas une réflexion',()=>{
   const t=new Thinking();

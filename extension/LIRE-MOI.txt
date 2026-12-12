@@ -1,13 +1,13 @@
-Charlie 2.6.9 · Charlie réfléchit
+Charlie 2.6.10 · Charlie réfléchit
 Chrome et Edge sur Mac et PC
 
 INSTALLER
-1. Décompresse Charlie-2.6.9.zip et conserve le dossier sur ton ordinateur.
+1. Décompresse Charlie-2.6.10.zip et conserve le dossier sur ton ordinateur.
 2. Ouvre chrome://extensions dans Chrome ou edge://extensions dans Edge.
    Désactive les anciennes versions de Charlie. Ferme aussi l’ancienne
    fenêtre de projection.
 3. Active le mode développeur, clique sur « Charger l’extension non empaquetée »
-   et choisis le dossier Charlie-2.6.9 qui contient manifest.json.
+   et choisis le dossier Charlie-2.6.10 qui contient manifest.json.
 4. Retourne dans ChatGPT et tape @ puis sélectionne Charlie-IA Nov 2026.
    Un nouvel appel à @Charlie fonctionne aussi quand l’icône indique OFF.
 

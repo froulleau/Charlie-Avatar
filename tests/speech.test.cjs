@@ -48,3 +48,19 @@ test('la transcription ne rejoue pas la réponse après le son et respecte la so
   d.receive('assistant',1,'Voici un premier point sur le projet et la suite',1);
   assert.equal(d.frame(1,.03,null,true,false).speaking,false);
 });
+
+test('la fin mesurée de la parole prime sur le témoin sonore qui tarde à disparaître',()=>{
+  const {TabPlayback}=global[Object.keys(global).find(key=>/^CharliePerformance\d+$/.test(key))];
+  const meter=new TabPlayback();
+  assert.ok(meter.update(0,true));
+  meter.sample(.1,.45);
+  for(const t of [.2,.7,1.4,1.9,2.4,2.8]){
+    meter.sample(t,0);
+    assert.equal(meter.update(t,true),false);
+  }
+  assert.equal(meter.update(2.9,false),false);
+  assert.ok(meter.update(3,true));
+  meter.sample(4,.3);
+  assert.equal(meter.update(5,true),false);
+  assert.ok(meter.update(8,true));
+});

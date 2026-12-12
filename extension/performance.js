@@ -1,6 +1,6 @@
 (()=> {
 'use strict';
-if(globalThis.CharliePerformance269)return;
+if(globalThis.CharliePerformance2610)return;
 const clamp=(v,lo=0,hi=1)=>Math.max(lo,Math.min(hi,v));
 const ease=v=>{v=clamp(v);return v*v*(3-2*v)};
 const follow=(a,b,dt,speed)=>a+(b-a)*(-Math.expm1(-speed*dt));
@@ -279,8 +279,8 @@ class Avatar{
     this.mouth=new Articulation(images.articulation,makeCanvas);
   }
   draw(a,s,r=null,f=null){
-    const reading=globalThis.CharlieReading269;
-    const thinking=globalThis.CharlieThinking269;
+    const reading=globalThis.CharlieReading2610;
+    const thinking=globalThis.CharlieThinking2610;
     if(r)f=null;
     if(f){
       a=thinking.pose(a,f);
@@ -345,6 +345,22 @@ class Avatar{
 }
 
 const normalise=s=>s.toLocaleLowerCase('fr').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();
+// The tab's audible flag can outlast the actual sound by several seconds.
+// Once we have measured a burst, do not replay its tail as estimated speech.
+// Re-arm on a new burst or a prolonged loss of usable samples. The original
+// audio measurements always reach the mouth, including during this interval.
+class TabPlayback{
+  constructor(){this.lastLevel=-Infinity}
+  sample(t,level){if(level>.033)this.lastLevel=t}
+  update(t,playing){
+    if(!playing){
+      this.lastLevel=-Infinity;
+      return false;
+    }
+    return t-this.lastLevel>=3;
+  }
+}
+
 class Conversation{
   constructor(){
     this.score=new SpeechScore();
@@ -389,5 +405,5 @@ class Conversation{
     return assetPromise;
   }
 
-globalThis.CharliePerformance269=Object.freeze({Avatar,Conversation,Presence,clamp,normalise,makeCanvas,binAssets});
+globalThis.CharliePerformance2610=Object.freeze({Avatar,Conversation,TabPlayback,Presence,clamp,normalise,makeCanvas,binAssets});
 })();

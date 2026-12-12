@@ -1,4 +1,4 @@
-name: Charlie | essais locaux du ZIP
+name: Charlie | essais du ZIP
 on:
   push:
     branches: ['qa/charlie-269']
@@ -6,7 +6,11 @@ permissions:
   contents: read
 jobs:
   recette:
-    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-15, windows-2022]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
@@ -15,14 +19,21 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: python3 -m unittest discover -s tests -p 'test_*.py'
-      - run: python3 scripts/build.py
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s tests -p "test_*.py"
+      - run: python scripts/build.py
       - name: Tester le ZIP décompressé dans Chromium
+        shell: bash
         run: |
           set -euo pipefail
-          version=$(jq -r .version extension/manifest.json)
-          unzip -q "dist/Charlie-$version.zip" -d "$RUNNER_TEMP/extension"
-          npm install --prefix "$RUNNER_TEMP/qa" --no-audit --no-fund --ignore-scripts playwright@1.56.1
-          "$RUNNER_TEMP/qa/node_modules/.bin/playwright" install chromium --no-shell
-          export NODE_PATH="$RUNNER_TEMP/qa/node_modules"
-          xvfb-run -a node qa/lifecycle.cjs "$RUNNER_TEMP/extension/Charlie-$version"
+          version=$(node -p 'require("./extension/manifest.json").version')
+          python -m zipfile -e "dist/Charlie-$version.zip" qa/unpacked
+          npm install --no-save --no-package-lock --no-audit --no-fund --ignore-scripts playwright@1.56.1
+          npx --no-install playwright install chromium --no-shell
+          if [[ "$RUNNER_OS" == Linux ]]; then
+            xvfb-run -a node qa/lifecycle.cjs "qa/unpacked/Charlie-$version"
+          else
+            node qa/lifecycle.cjs "qa/unpacked/Charlie-$version"
+          fi
