@@ -3,9 +3,9 @@ const assert=require('node:assert/strict');
 require('../extension/reading.js');
 require('../extension/thinking.js');
 require('../extension/performance.js');
-const {Thinking,pose}=global.CharlieThinking2610;
-const {Presence,Conversation}=global.CharliePerformance2610;
-const {Reader}=global.CharlieReading2610;
+const {Thinking,pose}=global.CharlieThinking2611;
+const {Presence,Conversation}=global.CharliePerformance2611;
+const {Reader}=global.CharlieReading2611;
 
 test('le silence et l’ouverture du mode vocal ne déclenchent pas une réflexion',()=>{
   const t=new Thinking();
@@ -392,4 +392,40 @@ test('la parole garde la priorité pendant une tâche active quelle que soit sa 
   t.observe(24,{voice:true,ready:true});
   t.observe(26,{voice:true,ready:true});
   assert.equal(t.active,false);
+});
+
+test('après la recherche, la réponse terminée coupe les deux portraits malgré une activité résiduelle',()=>{
+  const t=new Thinking(),meeting=new Thinking();
+  const stale={task:true,generating:true,ready:true,complete:true};
+  t.observe(0,{question:true,voice:true});
+  t.speak(1);
+  t.observe(3,{...stale,voice:true});
+  t.observe(64,{...stale,voice:true});
+  assert.equal(t.active,true);
+  t.observe(65,{voice:false,question:true,stop:true,task:true});
+  assert.ok(t.active);
+  t.observe(66,{...stale,voice:false,reply:true});
+  for(const s of [66.1,68,72,100,210]){
+    t.observe(s,{...stale,voice:false});
+    meeting.sync(s+10,t.snapshot(s));
+    assert.equal(t.active,false);
+    assert.equal(meeting.active,false);
+    if(s>=68)assert.equal(t.frame(s),null);
+  }
+  t.observe(211,{question:true,stop:true,voice:false});
+  assert.ok(t.active);
+});
+
+test('la fin de transcription vocale et les actions précédentes ne bloquent pas le prochain calcul',()=>{
+  const t=new Thinking();
+  const state={complete:true,ready:true,task:true,generating:true};
+  t.observe(0,{...state,voice:true});
+  t.observe(15,{...state,voice:true});
+  assert.ok(t.active);
+  t.observe(16,{...state,voice:false,stop:true});
+  assert.ok(t.active);
+  t.observe(17,{...state,voice:false});
+  assert.equal(t.active,false);
+  t.observe(18,{...state,voice:false,question:true});
+  assert.ok(t.active);
 });

@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  if(globalThis.CharlieThinking2610) return;
+  if(globalThis.CharlieThinking2611) return;
   const clamp=x=>Math.min(1,Math.max(0,x));
   const ease=x=>(x=clamp(x),x*x*(3-2*x));
   const bell=(x,start,duration)=>Math.sin(Math.PI*clamp((x-start)/duration))**2;
@@ -105,8 +105,12 @@
     const relevant=node=>{
       if(!node?.closest||node.closest(skip))return false;
       const owner=node.closest(turnSelector);
-      return !owner||owner===turn||owner.contains(turn)||!!turn?.contains(owner)||
-        (node.closest(tool)&&!owner.matches(completed)&&!owner.querySelector(actions));
+      // A previous assistant turn may retain its tool row indefinitely.
+      // Keep standalone tool surfaces, but never borrow another reply's status.
+      if(!owner||owner===turn||owner.contains(turn)||turn?.contains(owner))return true;
+      const assistant='[data-turn="assistant"],[data-message-author-role="assistant"]';
+      if(owner.matches(assistant)||owner.querySelector(assistant))return false;
+      return !!node.closest(tool)&&!owner.matches(completed)&&!owner.querySelector(actions);
     };
     for(const node of scope.querySelectorAll(progress+','+running)){
       if(!relevant(node)||!inProgress(node))continue;
@@ -210,6 +214,14 @@
       if(question || stop)this.settled=false;
       if(cancel){
         this.blocked=true;this.spokeAt=-Infinity;this.resumable=false;this.finish(t,false);return;
+      }
+      // In text mode, a finished reply and a ready composer are a handoff.
+      // Check this before the task branch can renew its hold on every frame.
+      // During a call the composer can remain available through a tool run.
+      if(voice===false && complete && ready && !question && !stop && !voiceProcessing){
+        this.task=false;this.settled=true;this.resumable=false;
+        this.blocked=false;this.quietUntil=0;this.idleSince=null;
+        this.finish(t,true);return;
       }
       // A spoken preamble is not the final answer. Active work is stronger
       // evidence than the footer of that preamble or the always-ready composer.
@@ -399,5 +411,5 @@
     glow(c,258,28,21,'82,236,237',.24+.14*f.breath);
     c.restore();
   }
-  globalThis.CharlieThinking2610=Object.freeze({Thinking,signals,pose,lights,isStop});
+  globalThis.CharlieThinking2611=Object.freeze({Thinking,signals,pose,lights,isStop});
 })();

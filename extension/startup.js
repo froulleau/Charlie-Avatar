@@ -8,7 +8,7 @@ async function ensureAvatar(tab){
   if(pendingTabs.has(id))return pendingTabs.get(id);
   const job=(async()=>{
     try{
-      const answer=await chrome.tabs.sendMessage(id,{charlie:'ready-2610'},{frameId:0});
+      const answer=await chrome.tabs.sendMessage(id,{charlie:'ready-2611'},{frameId:0});
       if(answer?.ready)return true;
     }catch{}
     // Target the same document throughout, even if a navigation occurs mid-install.

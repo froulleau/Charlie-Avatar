@@ -212,6 +212,48 @@ async function run(){
     await pop.locator('[data-control=captions]').click();
     await pop.locator('#subtitles').waitFor({state:'hidden',timeout:6000});
     pass('meeting window, no history, partial captions, reply, CC on/off');
+    // A previous research tool remains mounted while a different reply
+    // completes. Keep a second ambiguous activity marker on the thread.
+    await p.evaluate(()=>{
+      const indicator=document.createElement('span');
+      indicator.dataset.toolStatus='running';
+      document.querySelector('#a4').parentElement.append(indicator);
+      document.querySelector('#mode').dataset.testid='voice-mode-unmute';
+    });
+    await wait(1800);
+    assert.ok(idle(await inspect()),'old tool belongs to a different answer');
+    await p.evaluate(()=>document.querySelector('#current').setAttribute('aria-busy','true'));
+    await expect(thinking,'active conversation during voice');
+    await pop.waitForFunction(()=>document.querySelector('#activity').textContent.includes('réfléchit'),null,{timeout:6000});
+    await p.evaluate(()=>{
+      document.querySelector('#mode').dataset.testid='stop-button';
+    });
+    await turn('u6','user','Q6');
+    await turn('a6','assistant','A6');
+    await p.evaluate(()=>{
+      const copy=document.createElement('button');
+      copy.dataset.testid='copy-turn-action-button';
+      document.querySelector('#a6').parentElement.append(copy);
+      document.querySelector('#mode').dataset.testid='voice-mode-button';
+    });
+    await expect(idle,'finished answer despite stale progress');
+    await pop.waitForFunction(()=>document.querySelector('#activity').textContent==='Prêt'&&
+      document.querySelector('#answer').textContent.includes('A6'),null,{timeout:6000});
+    for(let i=0;i<10;i++){
+      await wait(300);
+      assert.ok(idle(await inspect()),'stale marker restarted portrait');
+      assert.equal(await pop.locator('#activity').textContent(),'Prêt');
+    }
+    await p.evaluate(()=>{
+      document.querySelector('#current').removeAttribute('aria-busy');
+      document.querySelector('#mode').dataset.testid='stop-button';
+    });
+    await turn('u7','user','Q7');
+    await expect(thinking,'next question still works');
+    await p.evaluate(()=>document.querySelector('#mode').dataset.testid='send-button');
+    await turn('a7','assistant','A7');
+    await expect(idle,'return after next question');
+    pass('voice research → finished text reply, old tool and busy thread, both portraits, next turn');
     await flip();await expect(off,'off during meeting');
     await until(async()=>pop.isClosed()||pop.evaluate(()=>document.body.dataset.view==='ended').catch(()=>pop.isClosed()),Boolean,'meeting ended');
     await p.bringToFront();await chip();await expect(live,'new choice');

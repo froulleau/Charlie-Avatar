@@ -21,7 +21,7 @@ function tabMode(id, operation, revision) {
     }
     await Promise.all([
       chrome.action.setBadgeText({tabId:id,text:state.mode===null ? '' : state.mode ? 'ON' : 'OFF'}),
-      chrome.action.setTitle({tabId:id,title:state.mode ? 'Charlie 2.6.10 · ON dans cet onglet' : state.mode === false ? 'Charlie 2.6.10 · OFF par clic sur l’icône' : 'Charlie 2.6.10 · en attente de @Charlie ou d’un clic'})
+      chrome.action.setTitle({tabId:id,title:state.mode ? 'Charlie 2.6.11 · ON dans cet onglet' : state.mode === false ? 'Charlie 2.6.11 · OFF par clic sur l’icône' : 'Charlie 2.6.11 · en attente de @Charlie ou d’un clic'})
     ]).catch(() => {});
     return state;
   }).finally(() => { if(tabModeJobs.get(id) === job)tabModeJobs.delete(id); });
