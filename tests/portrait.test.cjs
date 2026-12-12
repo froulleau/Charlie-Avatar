@@ -146,14 +146,16 @@ test('Chrome maintient la réflexion puis coupe Charlie sur OFF, même en pleine
           partial.querySelector('div').dataset.transcriptFinal='true';
           const sound=level=>window.dispatchEvent(new CustomEvent('charlie-presence-v268-mouth',
             {detail:JSON.stringify({level,round:.1,spread:.2,formant:.3,hiss:.1})}));
-          apply(2,true);sound(.65);render(71600);
+          apply(2,true);
+          // Keep the mock meter live, just as the browser does between frames.
+          for(const at of [71120,71240,71360,71480,71600]){sound(.65);render(at)}
           const preamble=!workingNow&&label.textContent.includes('Voix');
           const lookup=document.createElement('div');
           lookup.innerHTML='<svg width="12" height="12"></svg><span>Searching 7 websites</span>';
-          document.querySelector('main').append(lookup);
+          document.querySelector('main').append(lookup,document.createComment('end'));
           sound(0);apply(2,true);render(71800);
           const noFlash=!workingNow;
-          render(72200);sound(0);render(73100);
+          for(const at of [72000,72200,72400,72600,72800,73000,73100]){sound(0);render(at)}
           const searching=has('data-thinking')&&workingNow&&light>.9&&label.textContent.includes('Réfléchit')&&jaw<.03;
           lookup.innerHTML='<span>Searching </span><span>12</span><span> websites</span>';
           apply(2,true);render(74000);

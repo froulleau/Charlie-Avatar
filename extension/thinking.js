@@ -94,7 +94,8 @@
     for(let n=tail,left=220;n&&n!==scope&&left>0;n=tree.previousNode(),left--){
       const text=n.nodeType===3;
       const el=text?n.parentElement:n;
-      if(!el)continue;
+      // The starting node can be a framework comment before the walker filters it.
+      if(!el||el.nodeType!==1)continue;
       const skipped=el.closest(skipTask);
       if(skipped&&scope.contains(skipped)){tree.currentNode=skipped;continue}
       if(!text&&n.matches(actions)&&n.getClientRects().length)return false;
