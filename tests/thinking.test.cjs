@@ -3,9 +3,9 @@ const assert=require('node:assert/strict');
 require('../extension/reading.js');
 require('../extension/thinking.js');
 require('../extension/performance.js');
-const {Thinking,pose}=global.CharlieThinking268;
-const {Presence,Conversation}=global.CharliePerformance268;
-const {Reader}=global.CharlieReading268;
+const {Thinking,pose}=global.CharlieThinking269;
+const {Presence,Conversation}=global.CharliePerformance269;
+const {Reader}=global.CharlieReading269;
 
 test('le silence et l’ouverture du mode vocal ne déclenchent pas une réflexion',()=>{
   const t=new Thinking();
@@ -372,11 +372,24 @@ test('fin, annulation et nouvelle question pendant une recherche',()=>{
   }
 });
 
-test('les libellés de recherche doivent être en cours et autonomes',()=>{
-  const {workLabel}=global.CharlieThinking268;
-  for(const s of ['Searching 7 websites','Searching 1 website…','Searching the web',
-    'Recherche sur 7 sites Web','Consultation de 3 sources','Recherche dans 5 sites internet…'])
-    assert.ok(workLabel(s),s);
-  for(const s of ['Searched 7 websites','7 sites consultés','La recherche sur 7 sites Web est finie',
-    'Searching 7 websites is useful','Recherche','Je reviens vite',''])assert.equal(workLabel(s),false,s);
+test('aucune lecture des phrases, libellés traduits ou coordonnées pour la réflexion',()=>{
+  const src=require('node:fs').readFileSync(require.resolve('../extension/thinking.js'),'utf8');
+  assert.doesNotMatch(src,/innerText|textContent|nodeValue|aria-label|getBoundingClientRect|getClientRects|elementFromPoint|workLabel/);
+});
+
+test('la parole garde la priorité pendant une tâche active quelle que soit sa durée',()=>{
+  const t=new Thinking();
+  const task={voice:true,ready:true,complete:true,task:true,generating:true};
+  t.observe(0,task);
+  for(let i=1;i<200;i++){
+    const s=i/10;
+    t.speak(s);
+    t.observe(s+.08,task);
+    assert.equal(t.active,false);
+  }
+  t.observe(21,task);
+  assert.equal(t.active,true);
+  t.observe(24,{voice:true,ready:true});
+  t.observe(26,{voice:true,ready:true});
+  assert.equal(t.active,false);
 });

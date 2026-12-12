@@ -1,27 +1,20 @@
 (() => {
   'use strict';
-  if(globalThis.CharlieThinking268) return;
+  if(globalThis.CharlieThinking269) return;
   const clamp=x=>Math.min(1,Math.max(0,x));
   const ease=x=>(x=clamp(x),x*x*(3-2*x));
   const bell=(x,start,duration)=>Math.sin(Math.PI*clamp((x-start)/duration))**2;
   const mix=(a,b,k)=>a+(b-a)*k;
   const TAU=2*Math.PI;
 
-  // Inspect visible controls and message metadata only. An open voice session
-  // or a flashing cursor in the composer is not evidence of generation.
+  // Only application state, accessibility states and active browser animations.
+  // No localized labels, rendered message content or screen geometry.
   const stopSelector=[
     '[data-testid="stop-button"]','[data-testid="stop-generating-button"]',
     '[data-testid="stop-generating"]','[data-testid="stop-streaming-button"]',
-    '#composer-submit-button[aria-label^="Stop" i]','#composer-submit-button[aria-label^="Arrêter" i]',
-    'form button[aria-label="Stop" i]','form button[aria-label="Arrêter" i]',
-    'button[aria-label="Stop generating" i]','button[aria-label="Arrêter la génération" i]',
-    'form button[aria-label^="Arrêter la génération" i]','form button[aria-label^="Stop generating" i]',
-    'button[aria-label="Stop streaming" i]','button[aria-label="Arrêter la réponse" i]'
+    '[data-action="stop-generating"]'
   ].join(',');
-  function isStop(target){
-    const button=target.closest?.(stopSelector);
-    return !!button&&!/voice|vocal|micro|dictée|dictat|lecture|read aloud|playback/i.test(button.getAttribute('aria-label')||'');
-  }
+  function isStop(target){return !!target.closest?.(stopSelector)}
   const generating=[
     '[data-turn="assistant"][aria-busy="true"]','[data-turn="assistant"] [aria-busy="true"]',
     '[data-message-author-role="assistant"] [data-state="thinking"]',
@@ -31,16 +24,12 @@
     '[data-turn="assistant"] [data-state="streaming"]',
     '[data-turn="assistant"] [data-state="thinking"]',
     '[data-is-streaming="true"]','[data-is-thinking="true"]',
-    '[data-testid="thinking-indicator"]',
-    '[data-message-author-role="assistant"][aria-busy="true"]'
+    '[data-testid="thinking-indicator"]','[data-message-author-role="assistant"][aria-busy="true"]'
   ].join(',');
-  // Voice has a persistent composer and can show the previous turn's footer
-  // until the first transcript arrives. Track its live indicators separately.
   const processing=[
     '[data-testid="voice-thinking"]','[data-testid="voice-processing"]',
     '[data-voice-state="thinking"]','[data-voice-state="processing"]',
-    '[data-testid*="voice" i]:is([data-state="thinking"],[data-state="processing"])',
-    '[role="status"]:is([aria-label="Thinking" i],[aria-label="Réflexion en cours" i])'
+    '[data-testid*="voice" i]:is([data-state="thinking"],[data-state="processing"])'
   ].join(',');
   const output=[
     '[data-voice-state="speaking"]','[data-voice-state="assistant-speaking"]',
@@ -54,9 +43,7 @@
   const readySelector=[
     '[data-testid="send-button"]','[data-testid="composer-speech-button"]',
     '[data-testid="voice-mode-button"]','[data-testid="start-voice-button"]',
-    '#composer-submit-button','form button[aria-label^="Envoyer" i]',
-    'form button[aria-label^="Send" i]','form button[aria-label*="mode vocal" i]',
-    'form button[aria-label*="voice mode" i]'
+    '#composer-submit-button:not([disabled])'
   ].join(',');
   const completed=[
     '[data-is-final="true"]','[data-transcript-final="true"]','[data-state="complete"]',
@@ -65,99 +52,105 @@
   ].join(',');
   const actions=[
     '[data-testid="copy-turn-action-button"]','[data-testid="good-response-turn-action-button"]',
-    '[data-testid="bad-response-turn-action-button"]','[data-testid="regenerate-turn-action-button"]',
-    'button[aria-label="Copier la réponse" i]','button[aria-label="Copy response" i]',
-    'button[aria-label="Bonne réponse" i]','button[aria-label="Good response" i]'
+    '[data-testid="bad-response-turn-action-button"]','[data-testid="regenerate-turn-action-button"]'
   ].join(',');
   const turnSelector='[data-testid^="conversation-turn-"],[data-turn],article';
-  // Voice can announce a search, then show its progress outside the spoken
-  // message. Only match short, present-tense UI labels, not arbitrary prose.
-  function workLabel(raw){
-    if(!raw||raw.length>140)return false;
-    const label=raw.normalize('NFKD').replace(/[\u0300-\u036f\u200b-\u200d\ufeff]/g,'')
-      .toLowerCase().replace(/\s+/g,' ').trim().replace(/[. …]+$/,'');
-    return /^(?:searching|browsing|reading|checking|consulting)(?: (?:the web|online|(?:through )?(?:\d+ )?(?:web ?sites?|sites?|web ?pages?|sources?|results?)))$/.test(label)||
-      /^(?:recherche|consultation|lecture|analyse|exploration)(?: en cours)?(?: (?:sur le (?:web|net)|en ligne|(?:(?:sur|dans|de|parmi) )?(?:\d+ )?(?:sites?(?: web| internet)?|pages?(?: web)?|sources?|resultats?)))(?: en cours)?$/.test(label);
+  const excluded='[hidden],[inert],[data-charlie-retired],pre,code,template';
+  const user='[data-turn="user"],[data-message-author-role="user"],[data-speaker="user"]';
+  const tool='[data-tool-id],[data-tool-call-id],[data-tool-status],[data-message-author-role="tool"],[data-testid*="tool-call"],[data-testid*="tool-activity"]';
+  const progress='[role="progressbar"],progress:not([value]),[data-testid="loading-spinner"],[data-testid="spinner"],[data-is-loading="true"]';
+  const running='[aria-busy="true"],[data-state="running"],[data-state="loading"],[data-status="running"],[data-status="in_progress"],[data-tool-status="running"],[data-tool-status="in_progress"],[data-tool-status="pending"]';
+  const done='[data-state="complete"],[data-status="completed"],[data-tool-status="completed"],[data-tool-status="failed"],[data-tool-status="cancelled"]';
+  function shown(node){
+    return !node.closest(excluded)&&node.checkVisibility({checkVisibilityCSS:true});
   }
-  const taskStatus='[role="status"],[aria-live="polite"],[data-testid*="tool" i],[data-testid*="search" i],[data-message-author-role="tool"]';
-  const skipTask='form,footer,header,nav,aside,[hidden],[inert],textarea,[contenteditable="true"],.sr-only,pre,code,svg,script,style';
-  const userTaskBoundary='[data-turn="user"],[data-message-author-role="user"],[data-speaker="user"],.user-message-bubble,[class*="bg-user-message"],[data-testid="user-message"]';
-  function currentTask(doc){
+  function inProgress(node){
+    if(node.matches('[role="progressbar"][aria-valuenow]')&&
+       +node.getAttribute('aria-valuenow')>=+(node.getAttribute('aria-valuemax')||100))return false;
+    return shown(node)&&!node.closest(done);
+  }
+  function cycling(animation,thread=false){
+    // CSS, SVG and Web Animations can drive the same loading indicator.
+    const effect=animation.effect;
+    if(animation.playState!=='running'||!effect?.getKeyframes||effect.getTiming().iterations!==Infinity)return false;
+    const target=effect.target;
+    if(!target?.closest||!shown(target))return false;
+    return effect.getKeyframes().some(frame=>
+      frame.rotate!==undefined||frame.strokeDashoffset!==undefined||
+      /rotate|matrix/.test(frame.transform||'')||
+      (!thread&&(frame.backgroundPosition!==undefined||frame.backgroundPositionX!==undefined||
+        frame.maskPosition!==undefined||frame.webkitMaskPosition!==undefined)));
+  }
+  const route=path=>path?.match(/\/c\/([\w-]+)(?:\/|$)/)?.[1];
+  function threadWorking(doc){
+    const id=route(doc.location?.pathname);
+    const selector=id?'a[href*="/c/'+id+'"],[data-conversation-id="'+id+'"]':
+      'nav [aria-current="page"],aside [aria-current="page"]';
+    for(const node of doc.querySelectorAll(selector)){
+      if(node.closest('main [data-message-author-role],article,pre,code')||!shown(node))continue;
+      if(id&&node.getAttribute('data-conversation-id')!==id&&
+          (node.origin!==doc.location.origin||route(node.pathname)!==id))continue;
+      const row=node.closest('[data-conversation-id],li,[role="listitem"],[data-testid^="history-item-"]')||node;
+      if(row!==node&&row.querySelectorAll('a[href*="/c/"]').length>1)continue;
+      if(row.matches(running+', [data-is-streaming="true"]')||[...row.querySelectorAll(progress+','+running+',[data-is-streaming="true"],animateTransform[type="rotate"]')].some(inProgress))return true;
+      if(row.getAnimations({subtree:true}).some(a=>cycling(a,true)))return true;
+    }
+    return false;
+  }
+  function toolWorking(doc,turn){
     const scope=doc.querySelector('main,[role="main"]')||doc.body;
     if(!scope)return false;
-    // Walk backwards only through the tail of this conversation. Stop at
-    // a newer answer, user message or completed turn, even on a long page.
-    const tree=doc.createTreeWalker(scope,NodeFilter.SHOW_ELEMENT|NodeFilter.SHOW_TEXT);
-    let tail=scope;
-    while(tail.lastChild)tail=tail.lastChild;
-    tree.currentNode=tail;
-    for(let n=tail,left=220;n&&n!==scope&&left>0;n=tree.previousNode(),left--){
-      const text=n.nodeType===3;
-      const el=text?n.parentElement:n;
-      // The starting node can be a framework comment before the walker filters it.
-      if(!el||el.nodeType!==1)continue;
-      const skipped=el.closest(skipTask);
-      if(skipped&&scope.contains(skipped)){tree.currentNode=skipped;continue}
-      if(!text&&n.matches(actions)&&n.getClientRects().length)return false;
-      if(el.closest(userTaskBoundary))return false;
-      const marker=el.closest(taskStatus+',button,[role="button"]');
-      const raw=text?n.nodeValue:n.getAttribute('aria-label');
-      if(!text&&marker&&n.matches('[data-state="running"],[data-tool-status="in_progress"],[data-status="running"]')&&n.getClientRects().length)return true;
-      if(!raw?.trim())continue;
-      const prose=!marker&&el.closest('.markdown,blockquote,p');
-      if(prose&&!prose.querySelector('svg')&&el.getClientRects().length)return false;
-      if(!/^\s*(search|brows|read|check|consult|recher|lectur|analys|explor)/i.test(raw))continue;
-      if(!el.getClientRects().length||getComputedStyle(el).visibility==='hidden')continue;
-      if(el.closest('[data-state="complete"],[data-status="completed"],[data-tool-status="completed"]'))continue;
-      if(workLabel(raw))return true;
-      if(marker&&/^(searching|browsing|recherche en cours|recherche web|consultation en cours)[. …]*$/i.test(raw.trim()))return true;
-      // The label may split the verb, the counter and “websites” into spans.
-      for(let node=el,depth=0;node&&node!==scope&&depth<3;node=node.parentElement,depth++){
-        const s=node.textContent;
-        if(s.length>140)break;
-        if(workLabel(s))return true;
-      }
+    if(scope.matches('[aria-busy="true"]')&&shown(scope))return true;
+    const skip='nav,aside,form,textarea,[contenteditable="true"],'+user+','+done+','+excluded;
+    const relevant=node=>{
+      if(!node?.closest||node.closest(skip))return false;
+      const owner=node.closest(turnSelector);
+      return !owner||owner===turn||owner.contains(turn)||!!turn?.contains(owner)||
+        (node.closest(tool)&&!owner.matches(completed)&&!owner.querySelector(actions));
+    };
+    for(const node of scope.querySelectorAll(progress+','+running)){
+      if(!relevant(node)||!inProgress(node))continue;
+      if(node.matches(progress)||node.closest(tool+',[role="status"]'))return true;
+    }
+    // Some tools expose only an animated progress mask, without ARIA metadata.
+    for(const motion of scope.getAnimations({subtree:true})){
+      const node=motion.effect?.target;
+      if(!relevant(node)||!cycling(motion))continue;
+      if(node.closest(tool+',[role="status"],[aria-live="polite"]'))return true;
+      if(node.closest('[data-voice-state],[data-testid*="voice"],[data-testid*="orb"],.markdown,button svg'))continue;
+      if(motion.effect.getKeyframes().some(frame=>frame.backgroundPosition!==undefined||
+          frame.backgroundPositionX!==undefined||frame.maskPosition!==undefined||frame.webkitMaskPosition!==undefined))return true;
     }
     return false;
   }
   function signals(doc,answer=null){
-    // Prefer the outer turn. The action row is often a sibling of the message.
     const element=answer?.element?.isConnected?answer.element:null;
     const turn=element && (element.closest('[data-testid^="conversation-turn-"],article') ||
       element.closest('[data-turn],[data-message-author-role]') || element);
-    const complete=!!(turn && answer.text && (answer.final ||
-      turn.matches(completed) || element.closest(completed) ||
-      turn.querySelector(actions) || turn.querySelector('[data-is-final="true"],[data-transcript-final="true"]')));
-    let latest;
+    const complete=!!(turn&&(answer.final||turn.matches(completed)||element.closest(completed)||
+      turn.querySelector(actions)||turn.querySelector('[data-is-final="true"],[data-transcript-final="true"]')));
     function visible(selector){
       for(const node of doc.querySelectorAll(selector)){
-        if(node.closest('nav,aside,pre,code,[hidden],[inert],[aria-hidden="true"],[data-charlie-retired]'))continue;
-        if(selector===stopSelector && (!isStop(node)||node.disabled||node.getAttribute('aria-disabled')==='true'))continue;
-        if(selector===readySelector && isStop(node))continue;
-        if(selector===generating || selector===processing){
-          if(node.closest('[data-turn="user"],[data-message-author-role="user"],[data-speaker="user"]'))continue;
+        if(node.closest('nav,aside,[aria-hidden="true"]')||!shown(node))continue;
+        if(selector===stopSelector&&(node.disabled||node.getAttribute('aria-disabled')==='true'))continue;
+        if(selector===readySelector&&isStop(node))continue;
+        if(selector===generating||selector===processing){
+          if(node.closest(user))continue;
           const owner=node.closest(turnSelector)||node.closest('[data-message-author-role]');
-          if(owner && !turn?.contains(node)){
-            // A previous answer can keep its reasoning summary in the DOM forever.
-            if(latest===undefined){
-              const turns=doc.querySelectorAll(turnSelector+',[data-message-author-role]');
-              latest=turns[turns.length-1]||null;
-            }
-            if(!owner.contains(latest))continue;
-          }
+          if(owner&&!turn?.contains(node)&&!owner.contains(turn))continue;
         }
-        if(node.getClientRects().length && getComputedStyle(node).visibility!=='hidden')return true;
+        return true;
       }
       return false;
     }
     const stop=visible(stopSelector);
-    const ready=!stop && visible(readySelector);
-    // A real Stop control has priority over an early footer. A leftover
-    // spinner on a finished response never overrides the final actions.
+    const ready=!stop&&visible(readySelector);
     const voiceProcessing=visible(processing);
-    const task=currentTask(doc);
-    return {stop,ready,complete,task,voiceProcessing,output:visible(output),listening:visible(listening),
-      generating:stop || task || voiceProcessing || (!complete && visible(generating))};
+    const toolActive=toolWorking(doc,turn);
+    const threadActive=threadWorking(doc);
+    const task=toolActive||threadActive;
+    return {stop,ready,complete,task,toolActive,threadActive,voiceProcessing,output:visible(output),listening:visible(listening),
+      generating:stop||task||voiceProcessing||(!complete&&visible(generating))};
   }
 
   // A single clock in the ChatGPT tab drives both views. The projector
@@ -218,7 +211,7 @@
       if(cancel){
         this.blocked=true;this.spokeAt=-Infinity;this.resumable=false;this.finish(t,false);return;
       }
-      // A spoken preamble is not the final answer. A live search is stronger
+      // A spoken preamble is not the final answer. Active work is stronger
       // evidence than the footer of that preamble or the always-ready composer.
       if(this.cancelledTask)return;
       if(this.task){
@@ -406,5 +399,5 @@
     glow(c,258,28,21,'82,236,237',.24+.14*f.breath);
     c.restore();
   }
-  globalThis.CharlieThinking268=Object.freeze({Thinking,signals,pose,lights,isStop,workLabel});
+  globalThis.CharlieThinking269=Object.freeze({Thinking,signals,pose,lights,isStop});
 })();

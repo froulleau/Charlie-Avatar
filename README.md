@@ -21,7 +21,7 @@ De fins filets turquoise apparaissent progressivement sur le front. Le regard su
 
 En vocal, Charlie repère la fin de votre intervention et les indicateurs de traitement affichés par ChatGPT. Il peut aussi s’appuyer sur la transcription ou le début visible de la réponse. Le silence seul ne déclenche rien. Si aucun indice n’apparaît avant le son, l’animation peut rester absente. Aucun accès supplémentaire au micro n’est requis.
 
-Après une annonce vocale, la présence d’un indicateur de recherche en cours dans le dernier échange permet aux filets de réapparaître pendant le silence. Le micro de ChatGPT peut rester coupé. Le suivi repose sur les libellés de progression français et anglais ou sur les indicateurs d’exécution visibles.
+Après une annonce vocale, Charlie vérifie les indicateurs techniques de la conversation ouverte et des outils en cours. Le moteur de réflexion utilise l’identifiant du fil, les états d’exécution et d’accessibilité, les animations de chargement actives du navigateur et l’activité de la sortie audio. Il ne cherche aucune phrase et ne mesure aucune coordonnée à l’écran. Le micro de ChatGPT peut rester coupé. L’extension n’a pas accès à l’état interne du modèle. En l’absence d’indicateur exposé par la page, une attente silencieuse peut rester invisible.
 
 Quand Charlie parle, l’animation des lèvres prend la priorité sur la réflexion. Si le signal audio précis manque, le portrait et la projection utilisent l’indicateur de lecture de l’onglet ou la transcription vocale pour estimer les mouvements. La synchronisation est alors approximative.
 

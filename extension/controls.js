@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  if (globalThis.CharlieControls268) return;
+  if (globalThis.CharlieControls269) return;
 
   const icons = {
     meeting: ['M3 4h18M5 5v11h14V5M12 16v5m-4 0 4-3 4 3', 'M3 4h18M5 5v11h14V5M12 16v5m-4 0 4-3 4 3M10 8h4v4h-4z'],
@@ -41,5 +41,5 @@
     attr(element.querySelector('path'), 'd', symbol);
   }
 
-  globalThis.CharlieControls268 = Object.freeze({button, update});
+  globalThis.CharlieControls269 = Object.freeze({button, update});
 })();

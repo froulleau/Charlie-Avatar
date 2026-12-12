@@ -5,11 +5,11 @@
  */
 (()=>{
   'use strict';
-  const installed=Symbol.for('tibco.charlie.playback.v268');
+  const installed=Symbol.for('tibco.charlie.playback.v269');
   if(window[installed])return;
   window[installed]=true;
   window.dispatchEvent(new Event('charlie-presence-end'));
-  const FLAG='data-charlie-presence-v268',START='charlie-presence-v268-start',END='charlie-presence-v268-end',METER='charlie-presence-v268-mouth';
+  const FLAG='data-charlie-presence-v269',START='charlie-presence-v269-start',END='charlie-presence-v269-end',METER='charlie-presence-v269-mouth';
   let active=false,ownContext=null,timer=0,originalConnect=null,ceiling=.095,previousTime=0;
   const inputs=new Map(),restorers=[],watched=new Map();
   const cap=(v,l=0,h=1)=>Math.min(h,Math.max(l,v));
@@ -36,6 +36,8 @@
       for(const receiver of call.getReceivers()){
         const track=receiver.track;
         if(!track||track.kind!=='audio'||track.readyState!=='live'||track.muted||!track.enabled)continue;
+        // A live remote track identifies a voice session even between packets.
+        rms=Math.max(0,rms);
         try{
           for(const packet of receiver.getSynchronizationSources()){
             const age=now*1000-packet.timestamp;
@@ -110,12 +112,12 @@
       const rms=Math.sqrt(sum/r.wave.length);
       if(rms>amplitude){amplitude=rms;best=r}
     }
+    const incoming=remoteLevel(now);
     if(amplitude<.003){
-      const incoming=remoteLevel(now);
       if(incoming>=0&&incoming>amplitude){
         ceiling=Math.max(.052,incoming,ceiling*Math.exp(-dt*.65));
         const level=cap((incoming-.0015)/ceiling);
-        window.dispatchEvent(new CustomEvent(METER,{detail:JSON.stringify({level,round:.12,spread:.24,formant:.34,hiss:0})}));
+        window.dispatchEvent(new CustomEvent(METER,{detail:JSON.stringify({level,remote:true,round:.12,spread:.24,formant:.34,hiss:0})}));
         return;
       }
     }
@@ -130,7 +132,7 @@
     ceiling=Math.max(.052,amplitude,ceiling*Math.exp(-dt*.65));
     const level=cap((amplitude-.003)/Math.max(.055,ceiling));
     const colour=Math.log10((bright+.000001)/(bass+open+.000001));
-    const detail={level,round:cap((-.36-colour)*.95),spread:cap((colour+.78)*.89),
+    const detail={level,remote:incoming>=0,round:cap((-.36-colour)*.95),spread:cap((colour+.78)*.89),
       formant:cap(open/(bass+open+.000001)),hiss:cap(high/(bass+open+bright+high+.000001)*2.1)};
     window.dispatchEvent(new CustomEvent(METER,{detail:JSON.stringify(detail)}));
   }
