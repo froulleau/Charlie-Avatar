@@ -1,15 +1,26 @@
-Charlie 2.5.0 · La pause lecture
+Charlie 2.6.0 · Charlie réfléchit
 Chrome et Edge sur Mac et PC
 
 INSTALLER
-1. Décompresse Charlie-2.5.0.zip et conserve le dossier sur ton ordinateur.
+1. Décompresse Charlie-2.6.0.zip et conserve le dossier sur ton ordinateur.
 2. Ouvre chrome://extensions dans Chrome ou edge://extensions dans Edge.
    Désactive les anciennes versions de Charlie. Ferme aussi l’ancienne
    fenêtre de projection.
 3. Active le mode développeur, clique sur « Charger l’extension non empaquetée »
-   et choisis le dossier Charlie-2.5.0 qui contient manifest.json.
+   et choisis le dossier Charlie-2.6.0 qui contient manifest.json.
 4. Retourne dans ChatGPT et sélectionne @Charlie IA Nov 2026 dans ta conversation.
    Si tu avais masqué le portrait avec OFF, clique sur l’icône Charlie du navigateur.
+
+QUAND CHARLIE RÉFLÉCHIT
+La mention « Réfléchit… » et des connexions turquoise apparaissent sur le
+portrait et en réunion quand ChatGPT prépare une réponse. Une onde lumineuse
+passe sur les écouteurs à la fin de la réponse écrite ou au début de la voix.
+Charlie sourit si sa bouche est libre. L’animation est silencieuse et automatique.
+Si ton ordinateur réduit les animations, la lumière reste fixe.
+
+Charlie réagit aux indicateurs de génération et aux messages affichés par ChatGPT.
+En mode vocal, l’animation peut attendre la transcription. Une réponse très rapide
+peut arriver avant que la lumière soit visible. Le micro garde son réglage.
 
 LA PAUSE LECTURE
 Après 30 secondes sans activité détectée, Charlie lit en silence

@@ -1,6 +1,6 @@
 (()=> {
 'use strict';
-if(globalThis.CharliePerformance250)return;
+if(globalThis.CharliePerformance260)return;
 const clamp=(v,lo=0,hi=1)=>Math.max(lo,Math.min(hi,v));
 const ease=v=>{v=clamp(v);return v*v*(3-2*v)};
 const follow=(a,b,dt,speed)=>a+(b-a)*(-Math.expm1(-speed*dt));
@@ -278,8 +278,14 @@ class Avatar{
     this.makeCanvas=makeCanvas;
     this.mouth=new Articulation(images.articulation,makeCanvas);
   }
-  draw(a,s,r=null){
-    const reading=globalThis.CharlieReading250;
+  draw(a,s,r=null,f=null){
+    const reading=globalThis.CharlieReading260;
+    const thinking=globalThis.CharlieThinking260;
+    if(r)f=null;
+    if(f){
+      a=thinking.pose(a,f);
+      if(!s.speaking)s={...s,smile:f.smile};
+    }
     if(r){
       this.book??=new reading.Book(this.makeCanvas);
       a=reading.pose(a,r);
@@ -293,7 +299,10 @@ class Avatar{
     }
     c.fillStyle=this.bg;c.fillRect(0,0,w,h);
     c.save();c.translate(w/2-256*scale,h-504*scale);c.scale(scale,scale);
+    // Keep the crown below the fixed controls on narrow ChatGPT windows.
+    if(f && this.clearance)c.translate(0,this.clearance*f.settle);
     if(r)this.book.light(c,r);
+    if(f)thinking.sky(c,f);
     c.save();c.translate(256+a.x*.52,509);c.rotate(a.bodyTilt);
     c.scale(1.12+a.expand,1.04+a.lift/235);c.drawImage(this.images.body,-256,-248,512,253);c.restore();
     // One transform from the original textures to the display. No strip seams, no small intermediate head canvas.
@@ -313,6 +322,10 @@ class Avatar{
       c.drawImage(this.images.gaze,ix*179,iy*48,179,48,169,153,179,48);c.globalAlpha=1;
     }
     if(r)reading.eyes(c,this.images.neutral,r);
+    if(f){
+      reading.eyes(c,this.images.neutral,f);
+      thinking.lights(c,f);
+    }
     if(a.blink>.01){
       const n=Math.round(a.blink*15);c.globalAlpha=r?ease((a.blink-.20*r.focus)/.32):ease(a.blink/.24);
       c.drawImage(this.images.lids,n%4*197,Math.floor(n/4)*81,197,81,157,129,197,81);c.globalAlpha=1;
@@ -357,5 +370,5 @@ class Conversation{
     return assetPromise;
   }
 
-globalThis.CharliePerformance250=Object.freeze({Avatar,Conversation,Presence,clamp,normalise,makeCanvas,binAssets});
+globalThis.CharliePerformance260=Object.freeze({Avatar,Conversation,Presence,clamp,normalise,makeCanvas,binAssets});
 })();

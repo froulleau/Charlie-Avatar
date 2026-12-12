@@ -1,12 +1,13 @@
 (()=>{
 'use strict';
-if(globalThis.__charlieAvatar250)return;
-globalThis.__charlieAvatar250=true;
+if(globalThis.__charlieAvatar260)return;
+globalThis.__charlieAvatar260=true;
 try{
-const {Avatar, Conversation, Presence, clamp, normalise, makeCanvas, binAssets}=globalThis.CharliePerformance250;
-const {MeetingHost,transcriptText}=globalThis.CharlieMeeting250;
-const controls=globalThis.CharlieControls250;
-const {Reader}=globalThis.CharlieReading250;
+const {Avatar, Conversation, Presence, clamp, normalise, makeCanvas, binAssets}=globalThis.CharliePerformance260;
+const {MeetingHost,transcriptText}=globalThis.CharlieMeeting260;
+const controls=globalThis.CharlieControls260;
+const {Reader}=globalThis.CharlieReading260;
+const {Thinking,signals}=globalThis.CharlieThinking260;
 // Recognition uses the plugin reference and selection controls exposed by ChatGPT.
 const charliePluginId='plugin_1ae09ea9257c8191ab1a6f06124f9887';
 const charlieGptId='g-3604fa72a688a2c8c61416cd01faaf6d';
@@ -177,7 +178,7 @@ function portraitDock(host,handle){
 
 (()=>{
   'use strict';
-  const FLAG='data-charlie-presence-v250';
+  const FLAG='data-charlie-presence-v260';
   const voiceArea = 'dialog[open],[role="dialog"],[data-speaker],[data-speaker-role],[data-testid*="transcript" i],[data-testid*="caption" i]';
   const roleTests = '[data-testid*="user-transcript" i],[data-testid*="assistant-transcript" i],[data-testid*="transcript-user" i],[data-testid*="transcript-assistant" i],[data-testid*="user-caption" i],[data-testid*="assistant-caption" i],[data-testid*="caption-user" i],[data-testid*="caption-assistant" i]';
   const roles = '[data-message-author-role],[data-author-role],[data-message-role],[data-turn="user"],[data-turn="assistant"],[data-author="user"],[data-author="assistant"],[data-role="user"],[data-role="assistant"],[data-speaker],[data-speaker-role],[data-testid^="conversation-turn-"],[data-testid="user-message"],[data-testid="assistant-message"],' + roleTests;
@@ -206,16 +207,35 @@ function portraitDock(host,handle){
   const ids=new WeakMap();let nextID=0;
   const time=()=>performance.now()/1000;
   let reader=null, busy=false;
+  let thinking=new Thinking(), sentRevision=0;
+  function sendThought(t){
+    if(sentRevision===thinking.revision)return;
+    sentRevision=thinking.revision;
+    meeting.send({kind:'thought',thought:thinking.snapshot(t)});
+  }
+  function audible(t){
+    activity(t);
+    thinking.speak(t);
+    sendThought(t);
+  }
   function activity(t=time()){
     if(reader?.active(t))meeting.send({kind:'reader',clock:reader.snapshot(t)});
   }
-  function checkBusy(){
-    const active=!!document.querySelector('[data-testid="stop-button"],[data-is-streaming="true"],[data-user-speaking="true"],[data-testid="voice-user-speaking"]');
-    if(active||busy)activity();
+  function checkBusy(question=false,reply=false,cancel=false){
+    const t=time(),state=signals(document);
+    thinking.observe(t,{...state,question,reply,cancel,voice:voiceUi});
+    const active=state.generating||state.listening||thinking.active;
+    if(active||busy)activity(t);
     busy=active;
+    sendThought(t);
   }
   function fit(){
     if(!canvas)return;
+    if(renderer){
+      const bar=canvas.parentElement.nextElementSibling;
+      const bottom=(bar?.offsetTop||0)+(bar?.offsetHeight||0);
+      renderer.clearance=clamp(bottom*551/Math.max(1,canvas.clientWidth)-74,0,94);
+    }
     const size=Math.max(140,Math.min(1450,Math.round(canvas.clientWidth*Math.min(devicePixelRatio||1,3))));
     if(size!==canvas.width||size!==canvas.height){canvas.width=size;canvas.height=size}
   }
@@ -234,7 +254,7 @@ function portraitDock(host,handle){
       const data=JSON.parse(event.detail);
       for(const k of ['level','round','spread','formant','hiss'])if(!Number.isFinite(data[k])||data[k]<0||data[k]>1)return;
       source=data;sourceAt=time();
-      if(data.level>.035)activity(sourceAt);
+      if(data.level>.035)audible(sourceAt);
       if(!direct||sourceAt-directAt>.5)meeting.audio(data,sourceAt);
     }catch{}
   }
@@ -266,7 +286,7 @@ function portraitDock(host,handle){
   }
   let manualPath=null,choicePath=null,carryUntil=0;
   let explicitNavigation=false,transferPath=null;
-  const transferKey='charlie-meeting-transfer-250';
+  const transferKey='charlie-meeting-transfer-260';
   function saveMeeting(path=meeting.path){
     if (!meeting.active) return;
     try { sessionStorage.setItem(transferKey,JSON.stringify({ticket:meeting.ticket,path,fromEmpty:meeting.fromEmpty})); } catch {}
@@ -305,6 +325,7 @@ function portraitDock(host,handle){
   document.addEventListener('pointerdown',event=>picked(event.target),true);
   document.addEventListener('click',event=>{
     const target=event.target;
+    if(host&&target.closest?.('[data-testid="stop-button"],[data-testid="stop-generating-button"],button[aria-label="Stop generating" i],button[aria-label="Arrêter la génération" i]'))checkBusy(false,false,true);
     const anchor=target.closest?.('a[href]');
     if(anchor && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey && anchor.target!=='_blank'){
       const dest=new URL(anchor.href,location.href);
@@ -345,7 +366,7 @@ function portraitDock(host,handle){
       port.onMessage.addListener(m=>{
         if(link!==port)return;
         if(m.type==='ready'){clearTimeout(timeout);linked=true;resolve(true)}
-        if(m.type==='sample'){direct=m;directAt=time();issue=false;if(m.level>.035)activity(directAt);meeting.audio(m,directAt)}
+        if(m.type==='sample'){direct=m;directAt=time();issue=false;if(m.level>.035)audible(directAt);meeting.audio(m,directAt)}
         if(m.type==='ended'){direct=null;directAt=-10;issue=true}
       });
       port.onDisconnect.addListener(()=>{
@@ -383,7 +404,7 @@ function portraitDock(host,handle){
       resume().then(reply,()=>reply({retry:true}));
       return true;
     }
-    if(message?.charlie==='ready-250'){reply({ready:true});return}
+    if(message?.charlie==='ready-260'){reply({ready:true});return}
     if(message?.charlie==='apply-tab-mode'){
       acceptMode(message.state);
       if(mode){manualPath=location.pathname;remember(manualPath)}
@@ -414,7 +435,7 @@ function portraitDock(host,handle){
     chrome.runtime.sendMessage({charlie:'playback-state'}).then(state=>{
       if(revision!==ticket||!state)return;
       playing=state.playing;muted=state.muted;stateAt=time();
-      if(playing)activity(stateAt);
+      if(playing)audible(stateAt);
     }).catch(()=>{}).finally(()=>{if(pollTicket===ticket)pollTicket=null});
   }
   function loop(ms){
@@ -422,6 +443,7 @@ function portraitDock(host,handle){
     rid=requestAnimationFrame(loop);if(document.hidden)return;
     const t=ms/1000,dt=clamp(t-lastT,0,.065);lastT=t;
     if(t-lastUi>.75){voiceUi=voiceVisible();lastUi=t;refreshMicrophone();checkBusy()}
+    else if(thinking.active&&t>=thinking.hold)checkBusy();
     refreshPlayback(t);
     const native=direct&&t-directAt<.50;
     const audio=native?direct:t-sourceAt<.35?source:null;
@@ -432,17 +454,19 @@ function portraitDock(host,handle){
     const speech=dialogue.frame(t,dt,silentTab||approximate?null:audio,
       !silentTab&&(voiceUi||approximate)&&!native,approximate);
     const pose=actor.frame(t,speech.level,speech.speaking,reduced.matches);
-    if(speech.speaking||busy)activity(t);
+    if(speech.speaking)audible(t);
+    else if(busy)activity(t);
     const reading=reader.frame(t,reduced.matches);
+    const thought=reading?null:thinking.frame(t,reduced.matches);
     const inBook=!!reading&&reading.lift>.08;
     if(canvas.parentElement.hasAttribute('data-reading')!==inBook){
       canvas.parentElement.toggleAttribute('data-reading',inBook);
       canvas.setAttribute('aria-label',inBook?'Charlie lit « L’humanité pour les nuls »':'Visage animé de Charlie');
     }
-    renderer.draw(pose,speech,reading);
+    renderer.draw(pose,speech,reading,thought);
     meeting.articulate(speech,t);
     const label=speech.speaking?(speech.rhythmic?'Parole · rythme estimé':speech.estimated?'Transcription':'Voix reçue'):
-      silentTab?'Onglet en sourdine':native?'Son relié · silence':issue?'Animation automatique':audio?'Son détecté · silence':'Prêt à écouter';
+      thought?.working?'Réfléchit…':silentTab?'Onglet en sourdine':native?'Son relié · silence':issue?'Animation automatique':audio?'Son détecté · silence':'Prêt à écouter';
     if(caption.textContent!==label)caption.textContent=label;
   }
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
@@ -513,7 +537,7 @@ function portraitDock(host,handle){
       refreshPlayback(t);
       if(timer || t-lastScanAt>3)scan();
       checkBusy();
-      meeting.send({kind:'state',voice:voiceUi,playing:t-stateAt<2&&playing,muted:t-stateAt<2&&muted,clock:reader?.snapshot(t)});
+      meeting.send({kind:'state',voice:voiceUi,playing:t-stateAt<2&&playing,muted:t-stateAt<2&&muted,clock:reader?.snapshot(t),thought:thinking.snapshot(t)});
     }
   });
   window.navigation?.addEventListener('navigate',e=>{
@@ -541,17 +565,18 @@ function portraitDock(host,handle){
   }
   function mount(){
     if(host)return;
+    thinking=new Thinking();sentRevision=0;
     reader=new Reader(time());
     viewId=crypto.randomUUID();
     const ticket=++revision;actor=new Presence(Math.floor(Math.random()*4294967295));dialogue=new Conversation();
-    host=document.createElement('aside');host.setAttribute('aria-label','Avatar de Charlie');host.setAttribute('data-charlie-owner','v250');
+    host=document.createElement('aside');host.setAttribute('aria-label','Avatar de Charlie');host.setAttribute('data-charlie-owner','v260');
     const shadow=host.attachShadow({mode:'closed'});
     const style=new CSSStyleSheet();style.replaceSync(css);shadow.adoptedStyleSheets=[style];
     const figure=document.createElement('figure');canvas=makeCanvas(420,420);canvas.setAttribute('aria-label','Visage animé de Charlie');
     const foot=document.createElement('figcaption'),dot=document.createElement('span'),name=document.createElement('span');
     dot.className='dot';name.textContent='Charlie';caption=document.createElement('small');caption.textContent='Chargement…';
     foot.append(dot,name,caption);figure.append(canvas,foot);shadow.append(figure);addControls(shadow);dock=portraitDock(host,figure);attach();
-    document.documentElement.setAttribute(FLAG,'');window.addEventListener('charlie-presence-v250-mouth',meter);window.dispatchEvent(new Event('charlie-presence-v250-start'));
+    document.documentElement.setAttribute(FLAG,'');window.addEventListener('charlie-presence-v260-mouth',meter);window.dispatchEvent(new Event('charlie-presence-v260-start'));
     resize=new ResizeObserver(fit);resize.observe(canvas);
     binAssets().then(images=>{
       if(ticket!==revision||!host)return;
@@ -564,8 +589,8 @@ function portraitDock(host,handle){
     playing=muted=false;lastPoll=lastReal=stateAt=-10;pollTicket=null;
     viewId='';release();++revision;cancelAnimationFrame(rid);dialogue?.close();resize?.disconnect();
     dock?.close();dock=null;host?.remove();host=canvas=renderer=dialogue=actor=null;source=null;sourceAt=-10;voiceUi=false;
-    document.documentElement.removeAttribute(FLAG);window.removeEventListener('charlie-presence-v250-mouth',meter);
-    window.dispatchEvent(new Event('charlie-presence-v250-end'));
+    document.documentElement.removeAttribute(FLAG);window.removeEventListener('charlie-presence-v260-mouth',meter);
+    window.dispatchEvent(new Event('charlie-presence-v260-end'));
   }
   function root(){return document.querySelector('main,[role="main"]')||document.body}
   const inferredRoles=new WeakMap();
@@ -784,6 +809,7 @@ function portraitDock(host,handle){
       if(!continuation){
         meeting.stop();
         if(reader)reader=new Reader(time());
+        thinking=new Thinking();sentRevision=0;
         if(dialogue){dialogue.close();dialogue=new Conversation()}
         lastUser=lastAnswer=null;threadSeen=false;baseline=true;
       }
@@ -823,7 +849,8 @@ function portraitDock(host,handle){
     const replyChanged=!!bot&&(!lastAnswer||lastAnswer.id!==bot.id||lastAnswer.text!==bot.text);
     if(host){
       if((userChanged&&u.text)||(replyChanged&&bot.text))activity(t);
-      checkBusy();
+      const freshQuestion=!!(userChanged&&u.text&&(!baseline||carryUntil>t||u.live)&&!bot?.text);
+      checkBusy(freshQuestion,!!(replyChanged&&bot.text));
     }
     if(dialogue&&!baseline){
       if(userChanged&&u.text)dialogue.receive('user',u.id,u.text,t);
@@ -835,17 +862,17 @@ function portraitDock(host,handle){
   function schedule(){if(!timer)timer=setTimeout(scan,115)}
   const observer=new MutationObserver(schedule);
   function open(){
-    for(const old of document.querySelectorAll('aside[aria-label="Avatar de Charlie"]:not([data-charlie-owner="v250"])')){
+    for(const old of document.querySelectorAll('aside[aria-label="Avatar de Charlie"]:not([data-charlie-owner="v260"])')){
       if(old.parentNode===document.documentElement||old.parentNode?.matches?.('dialog[open],:fullscreen')){
         old.setAttribute('data-charlie-retired','');
         const version=old.getAttribute('data-charlie-owner');
-        if(['v18','v20','v21','v22','v23','v24','v241'].includes(version)){
+        if(['v18','v20','v21','v22','v23','v24','v241','v250'].includes(version)){
           document.documentElement.removeAttribute('data-charlie-presence-'+version);
           window.dispatchEvent(new Event('charlie-presence-'+version+'-end'));
         }
       }
     }
-    observer.observe(document,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:[...refs,...speakerAttrs,"data-message-id","data-utterance-id","data-turn-id","data-is-streaming","data-is-final","href","aria-label","aria-selected","title","data-testid","hidden","aria-hidden","aria-pressed","aria-disabled","aria-labelledby","data-state","disabled","data-muted","data-mic-muted","data-microphone-muted","data-icon","aria-describedby"]});
+    observer.observe(document,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:[...refs,...speakerAttrs,"data-message-id","data-utterance-id","data-turn-id","data-is-streaming","data-is-thinking","data-user-speaking","aria-busy","data-is-final","href","aria-label","aria-selected","title","data-testid","hidden","aria-hidden","aria-pressed","aria-disabled","aria-labelledby","data-state","disabled","data-muted","data-mic-muted","data-microphone-muted","data-icon","aria-describedby"]});
     scan();
     // SPA history changes can occur while the DOM root is retained.
     if(!lastProbe)lastProbe=setInterval(()=>{if(!document.hidden&&(modeRevision<0||location.pathname!==previousPath||!threadSeen||(mode===true&&!host?.isConnected)))schedule()},1800);
@@ -865,5 +892,5 @@ function portraitDock(host,handle){
   open();
 })();
 
-}catch(e){delete globalThis.__charlieAvatar250;throw e}
+}catch(e){delete globalThis.__charlieAvatar260;throw e}
 })();

@@ -11,6 +11,12 @@ Extension pour ChatGPT sur Chrome et Edge, sur Mac et PC. Charlie accompagne les
 
 L’installation et les mises à jour se font manuellement. Les utilisateurs doivent avoir accès au dépôt privé pour télécharger la version.
 
+## Quand Charlie réfléchit
+
+Les connexions turquoise sur le front indiquent que ChatGPT prépare une réponse. Le regard change au fil de l’attente. Une onde discrète parcourt les écouteurs quand le texte est prêt ou que la voix démarre. Le mode réunion suit le même rythme. Aucun nouveau réglage à activer.
+
+L’extension observe les commandes de génération visibles et les changements de transcription. Quand une nouvelle question apparaît sans indicateur de génération, Charlie attend jusqu’à huit secondes un premier signe de réponse. Une réponse en cours de rédaction prolonge la scène. Un simple silence ne la déclenche pas.
+
 ## La pause lecture
 
 Après 30 secondes sans activité détectée, Charlie ouvre *L’humanité pour les nuls* et lit en silence. Le portrait et la projection partagent le même marque-page temporaire. La saisie, une nouvelle transcription ou une réponse interrompent la lecture. Le micro et les sous-titres gardent leurs réglages. La scène respecte la préférence de réduction des animations.

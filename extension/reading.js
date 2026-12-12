@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  if (globalThis.CharlieReading250) return;
+  if (globalThis.CharlieReading260) return;
   const delay = 30, rise = 1.15, drop = .42;
   const clamp = x => Math.min(1, Math.max(0, x));
   const ease = x => (x=clamp(x), x*x*(3-2*x));
@@ -123,7 +123,7 @@
       const x=right?312:206, sign=right?-1:1;
       const brow=(right?2.4:5.8)*r.thought*(r.frown?-.67:1)+1.2*r.up;
       c.save(); c.translate(x,177); c.scale(sign,1);
-      const lid=8.5*r.down+2.6*r.frown+1.4*r.smile-1.6*r.up;
+      const lid=Math.max(-.55,8.5*r.down+2.6*r.frown+1.4*r.smile-1.6*r.up);
       const socket=new Path2D('M-25 0 C-14 -18 13 -21 27 9 Q22 10 16 10 C-2 15 -18 15 -25 0Z');
       c.save(); c.clip(socket);
       const white=c.createRadialGradient(2,1,1,1,2,26);
@@ -133,6 +133,15 @@
       c.beginPath();c.arc(0,0,12.25,0,TAU);c.clip();
       c.scale(sign,1);
       c.drawImage(neutral,x-102-12.5,160.5,25,25,-12.5,-12.5,25,25);
+      if(r.strength){
+        const reflection=c.createLinearGradient(0,-10,0,12);
+        reflection.addColorStop(0,'#52e9ff00');
+        reflection.addColorStop(.58,'#52e9ff09');
+        reflection.addColorStop(1,'#29ffff99');
+        c.fillStyle=reflection;
+        c.globalAlpha=k*r.strength;
+        c.fillRect(-13,-12,26,25);
+      }
       c.restore();
       const shadow=c.createLinearGradient(0,-14+lid,0,7+lid);
       shadow.addColorStop(0,'#040c1bea');shadow.addColorStop(.58,'#0e1e341a');shadow.addColorStop(1,'#0e1e3400');
@@ -295,5 +304,5 @@
       c.restore();
     }
   }
-  globalThis.CharlieReading250=Object.freeze({Reader,Book,eyes,pose});
+  globalThis.CharlieReading260=Object.freeze({Reader,Book,eyes,pose});
 })();

@@ -7,8 +7,8 @@ const {spawnSync} = require('node:child_process');
 const {pathToFileURL} = require('node:url');
 require('../extension/reading.js');
 require('../extension/performance.js');
-const {Reader,pose} = global.CharlieReading250;
-const {Presence,Conversation} = global.CharliePerformance250;
+const {Reader,pose} = global.CharlieReading260;
+const {Presence,Conversation} = global.CharliePerformance260;
 
 test('le livre attend 30 secondes complètes après la dernière activité', () => {
   const r = new Reader(8);
@@ -71,17 +71,17 @@ test('la réduction des animations garde le livre immobile',()=>{
 test('le moteur est chargé au démarrage, à la réinjection et en réunion',()=>{
   const read=file=>fs.readFileSync(path.resolve(__dirname,'../extension',file),'utf8');
   const scripts=JSON.parse(read('manifest.json')).content_scripts[1].js;
-  assert.equal(scripts[0],'reading.js');
+  assert.deepEqual(scripts.slice(0,3),['reading.js','thinking.js','performance.js']);
   const startup=read('startup.js');
   const injected=JSON.parse(startup.match(/world:'ISOLATED',files:(\[.*?\])/)[1]);
   assert.deepEqual(injected,scripts);
-  assert.match(read('reunion.html'),/reading\.js[\s\S]+performance\.js[\s\S]+reunion\.js/);
+  assert.match(read('reunion.html'),/reading\.js[\s\S]+thinking\.js[\s\S]+performance\.js[\s\S]+reunion\.js/);
 });
 
 // GitHub's Ubuntu runners have Chrome. Render actual packaged textures without
 // a network request or a signed-in ChatGPT account.
 const chrome=['/usr/bin/google-chrome','/opt/google/chrome/chrome'].find(p=>fs.existsSync(p));
-test('Chrome dessine la couverture, tourne la page puis dégage le portrait', {skip:!chrome},()=>{
+test('Chrome reconnaît la génération et dessine la lecture puis la réflexion', {skip:!chrome},()=>{
   const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'charlie-render-'));
   try {
     const extension=path.resolve(__dirname,'../extension');
@@ -92,15 +92,15 @@ test('Chrome dessine la couverture, tourne la page puis dégage le portrait', {s
       return '<img id="'+n+'" src="data:image/webp;base64,'+source+'">';
     }).join('');
     fs.writeFileSync(file,`<!doctype html><base href="${pathToFileURL(extension).href}/">
-      <script src="reading.js"></script><script src="performance.js"></script>
+      <script src="reading.js"></script><script src="thinking.js"></script><script src="performance.js"></script>
       ${images}<output id="result">waiting</output>
       <script>
       window.onload=()=>{
         try {
-          const {Presence,Conversation,Avatar,makeCanvas}=CharliePerformance250;
+          const {Presence,Conversation,Avatar,makeCanvas}=CharliePerformance260;
           const images=Object.fromEntries(Array.from(document.images,img=>[img.id,img]));
           const canvas=makeCanvas(300,300), renderer=new Avatar(canvas,images,makeCanvas);
-          const actor=new Presence(4), reader=new CharlieReading250.Reader(0), dialogue=new Conversation();
+          const actor=new Presence(4), reader=new CharlieReading260.Reader(0), dialogue=new Conversation();
           function yellow(t){
             renderer.draw(actor.frame(t,0,false,false),dialogue.frame(t,.03,null,false),reader.frame(t));
             const pixels=canvas.getContext('2d').getImageData(0,0,300,300).data;
@@ -111,7 +111,24 @@ test('Chrome dessine la couverture, tourne la page puis dégage le portrait', {s
           const before=yellow(29.9), open=yellow(32), page=yellow(40.5);
           reader.active(41);
           const after=yellow(42);
-          document.querySelector('output').textContent=before<100 && open>1000 && page>1000 && after<100 ? 'passed' : [before,open,page,after].join(',');
+          const {Thinking,signals}=CharlieThinking260;
+          const thought=new Thinking(), stop=document.createElement('button');
+          stop.dataset.testid='stop-button';
+          stop.textContent='Stop';
+          document.body.append(stop);
+          const pending=signals(document);
+          thought.observe(43,pending);
+          const light=thought.frame(45);
+          renderer.draw(actor.frame(45,0,false,false),dialogue.frame(45,.03,null,false),null,light);
+          const data=canvas.getContext('2d').getImageData(80,30,140,80).data;
+          let cyan=0;
+          for(let i=0;i<data.length;i+=4) if(data[i]<130 && data[i+1]>175 && data[i+2]>188)cyan++;
+          stop.hidden=true;
+          const hidden=signals(document);
+          stop.hidden=false;stop.dataset.testid='voice-user-speaking';
+          const user=signals(document);
+          const ok=pending.generating && !hidden.generating && user.listening && !user.generating && cyan>50;
+          document.querySelector('output').textContent=ok && before<100 && open>1000 && page>1000 && after<100 ? 'passed' : [before,open,page,after,cyan,ok].join(',');
         } catch(e) { document.querySelector('output').textContent=String(e); }
       };
       </script>`);

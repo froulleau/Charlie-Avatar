@@ -9,7 +9,7 @@
   };
   const question = byId('question'), label = byId('label'), answer = byId('answer'), sources = byId('sources');
   const activity = byId('activity'), lamp = byId('lamp'), canvas = byId('portrait'), fullscreen = byId('fullscreen');
-  const {Avatar, Conversation, Presence, binAssets, makeCanvas, clamp} = globalThis.CharliePerformance250;
+  const {Avatar, Conversation, Presence, binAssets, makeCanvas, clamp} = globalThis.CharliePerformance260;
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const actor = new Presence(Math.floor(Math.random() * 4294967295));
   const dialogue = new Conversation();
@@ -20,9 +20,10 @@
   let sample = null, sampleAt = -10, realAt = -10, stateAt = -10, lastFrame = 0;
   let voice = false, playing = false, muted = false, lastQuestion = null, lastSpeechText = '';
   const now = () => performance.now() / 1000;
-  const reader = new globalThis.CharlieReading250.Reader(now());
+  const reader = new globalThis.CharlieReading260.Reader(now());
+  const thinking = new globalThis.CharlieThinking260.Thinking();
 
-  const controls = globalThis.CharlieControls250;
+  const controls = globalThis.CharlieControls260;
   const panel = byId('subtitles'), transcript = byId('transcript'), noLines = byId('caption-empty');
   const turnLines = new Map(), history = new Map();
   let latestView=null, retryTimer=0, retryDelay=250, lastContact=0;
@@ -104,11 +105,13 @@
     for (const key of ['jaw','round','spread','seal','bite','level']) shape[key] += (target[key] - shape[key]) * blend;
     shape.speaking = target.speaking;
     const speech = shape;
-    if (speech.speaking || !connected) reader.active(t);
+    if (speech.speaking) thinking.speak(t);
+    if (speech.speaking || thinking.active || !connected) reader.active(t);
     const reading=reader.frame(t,motion.matches);
-    try { renderer.draw(actor.frame(t, speech.level, speech.speaking, motion.matches), speech, reading); }
+    const thought=connected&&!reading?thinking.frame(t,motion.matches):null;
+    try { renderer.draw(actor.frame(t, speech.level, speech.speaking, motion.matches), speech, reading, thought); }
     catch { pausePortrait(); return; }
-    if (connected) status(speech.speaking ? 'Charlie répond' : silenced ? 'Son coupé' : reading && !reading.out ? 'En lecture' : fresh && voice ? 'À l’écoute' : 'Prêt', speech.speaking || (fresh && voice));
+    if (connected) status(speech.speaking ? 'Charlie répond' : thought?.working ? 'Charlie réfléchit…' : silenced ? 'Son coupé' : reading && !reading.out ? 'En lecture' : fresh && voice ? 'À l’écoute' : 'Prêt', speech.speaking || !!thought?.working || (fresh && voice));
   }
   function pausePortrait() {
     cancelAnimationFrame(portraitFrame); portraitFrame=0; renderer=null;
@@ -222,6 +225,7 @@
       return;
     }
     if (!connected) return;
+    if (message.kind==='thought' || message.kind==='state') thinking.sync(now(),message.thought);
     if (message.kind==='reader' || message.kind==='state') reader.sync(now(),message.clock);
     if (message.kind==='caption-turn' || message.kind==='view') reader.active(now());
     if (message.kind==='captions') { showCaptions(message.enabled); return; }
@@ -278,7 +282,7 @@
   }
   function interrupted(link) {
     if (closed || port!==link) return;
-    port=null; connected=false; sample=articulation=null;
+    port=null; connected=false; sample=articulation=null; thinking.sync(now(),null);
     try { link?.disconnect(); } catch {}
     paintCC(); status('Reconnexion à ChatGPT…',false);
     retry();
