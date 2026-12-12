@@ -11,6 +11,10 @@ Extension pour ChatGPT sur Chrome et Edge, sur Mac et PC. Charlie accompagne les
 
 L’installation et les mises à jour se font manuellement. Les utilisateurs doivent avoir accès au dépôt privé pour télécharger la version.
 
+## La pause lecture
+
+Après 30 secondes sans activité détectée, Charlie ouvre *L’humanité pour les nuls* et lit en silence. Le portrait et la projection partagent le même marque-page temporaire. La saisie, une nouvelle transcription ou une réponse interrompent la lecture. Le micro et les sous-titres gardent leurs réglages. La scène respecte la préférence de réduction des animations.
+
 ## Utiliser le mode réunion
 
 Faites glisser le portrait pour le déplacer. Son icône dans la barre du navigateur affiche ou masque Charlie dans l’onglet. Sur le portrait, l’écran ouvre la projection, le micro coupe ou réactive votre micro dans ChatGPT et **CC** affiche ou masque la transcription.

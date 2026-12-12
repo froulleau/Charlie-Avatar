@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  if (globalThis.CharlieControls241) return;
+  if (globalThis.CharlieControls250) return;
 
   const icons = {
     meeting: ['M3 4h18M5 5v11h14V5M12 16v5m-4 0 4-3 4 3', 'M3 4h18M5 5v11h14V5M12 16v5m-4 0 4-3 4 3M10 8h4v4h-4z'],
@@ -115,5 +115,5 @@
     }
     return best;
   }
-  globalThis.CharlieControls241 = Object.freeze({button, update, findMicrophone});
+  globalThis.CharlieControls250 = Object.freeze({button, update, findMicrophone});
 })();

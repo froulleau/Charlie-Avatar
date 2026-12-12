@@ -1,6 +1,6 @@
 (()=> {
 'use strict';
-if(globalThis.CharliePerformance241)return;
+if(globalThis.CharliePerformance250)return;
 const clamp=(v,lo=0,hi=1)=>Math.max(lo,Math.min(hi,v));
 const ease=v=>{v=clamp(v);return v*v*(3-2*v)};
 const follow=(a,b,dt,speed)=>a+(b-a)*(-Math.expm1(-speed*dt));
@@ -210,7 +210,7 @@ class Articulation{
     // by their opening, with only a small lateral change that preserves the lip line.
     const active=clamp(s.jaw*5);
     const half=43.2*(1+.053*s.spread*active-.037*s.round*active);
-    const ly=mean,ry=mean+.35*active;
+    const ly=mean-4*(s.smile||0),ry=mean+.35*active-5.5*(s.smile||0);
     const upperMid=279.5-2.0*s.jaw+.75*s.bite;
     const gap=.25+19.5*s.jaw*(1-.82*s.seal)*(1-.31*s.bite);
     const lipThickness=6.1+.63*s.seal-.25*s.bite;
@@ -233,7 +233,7 @@ class Articulation{
       const stepX=(x1-x0)/px,stepY=(y1-y0)/py;
       for(let x=0;x<px;x++){
         const u=(x0+(x+.5)*stepX-centre)/half,abs=Math.abs(u),arc=Math.max(0,1-u*u);
-        const bell=Math.pow(arc,.79),line=mean+(ry-ly)*clamp(u,-1,1)*.5;
+        const bell=Math.pow(arc,.79),line=(ly+ry)*.5+(ry-ly)*clamp(u,-1,1)*.5;
         const top=line+(upperMid-mean)*bell,lower=top+gap*bell;
         // Source coordinates are measured on Charlie's actual lip and tooth outlines.
         const sx=clamp(345+209*u,0,tw-2);
@@ -275,9 +275,16 @@ class Articulation{
 class Avatar{
   constructor(canvas,images,makeCanvas){
     this.canvas=canvas;this.images=images;this.ctx=canvas.getContext('2d',{alpha:false});
+    this.makeCanvas=makeCanvas;
     this.mouth=new Articulation(images.articulation,makeCanvas);
   }
-  draw(a,s){
+  draw(a,s,r=null){
+    const reading=globalThis.CharlieReading250;
+    if(r){
+      this.book??=new reading.Book(this.makeCanvas);
+      a=reading.pose(a,r);
+      if(!s.speaking)s={...s,smile:r.smile*r.focus};
+    }
     const c=this.ctx,w=this.canvas.width,h=this.canvas.height,scale=h/551;
     if(this.lastWidth!==w||this.lastHeight!==h){
       this.lastWidth=w;this.lastHeight=h;
@@ -286,6 +293,7 @@ class Avatar{
     }
     c.fillStyle=this.bg;c.fillRect(0,0,w,h);
     c.save();c.translate(w/2-256*scale,h-504*scale);c.scale(scale,scale);
+    if(r)this.book.light(c,r);
     c.save();c.translate(256+a.x*.52,509);c.rotate(a.bodyTilt);
     c.scale(1.12+a.expand,1.04+a.lift/235);c.drawImage(this.images.body,-256,-248,512,253);c.restore();
     // One transform from the original textures to the display. No strip seams, no small intermediate head canvas.
@@ -304,11 +312,14 @@ class Avatar{
       c.globalAlpha=clamp(glance*.86);
       c.drawImage(this.images.gaze,ix*179,iy*48,179,48,169,153,179,48);c.globalAlpha=1;
     }
+    if(r)reading.eyes(c,this.images.neutral,r);
     if(a.blink>.01){
-      const n=Math.round(a.blink*15);c.globalAlpha=ease(a.blink/.24);
+      const n=Math.round(a.blink*15);c.globalAlpha=r?ease((a.blink-.20*r.focus)/.32):ease(a.blink/.24);
       c.drawImage(this.images.lids,n%4*197,Math.floor(n/4)*81,197,81,157,129,197,81);c.globalAlpha=1;
     }
-    c.restore();c.restore();
+    c.restore();
+    if(r)this.book.draw(c,r);
+    c.restore();
   }
 }
 
@@ -346,5 +357,5 @@ class Conversation{
     return assetPromise;
   }
 
-globalThis.CharliePerformance241=Object.freeze({Avatar,Conversation,Presence,clamp,normalise,makeCanvas,binAssets});
+globalThis.CharliePerformance250=Object.freeze({Avatar,Conversation,Presence,clamp,normalise,makeCanvas,binAssets});
 })();
