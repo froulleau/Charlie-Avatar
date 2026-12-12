@@ -10,7 +10,9 @@ function tabMode(id, operation) {
     const state = saved || {mode:null, revision:0};
     let next = state.mode;
     if (operation === 'flip') next = !state.mode;
-    if (operation === 'enable' || (operation === 'auto' && state.mode === null)) next = true;
+    // Only the toolbar can lift a deliberate OFF. A delayed mention or
+    // suggestion from the composer must not undo the user's last click.
+    if ((operation === 'enable' || operation === 'auto') && state.mode === null) next = true;
     if (state.mode !== next) {
       state.mode = next;
       state.revision++;
@@ -18,7 +20,7 @@ function tabMode(id, operation) {
     }
     await Promise.all([
       chrome.action.setBadgeText({tabId:id,text:state.mode ? 'ON' : 'OFF'}),
-      chrome.action.setTitle({tabId:id,title:state.mode ? 'Charlie 2.6.1 · ON dans cet onglet' : state.mode === false ? 'Charlie 2.6.1 · OFF par clic sur l’icône' : 'Charlie 2.6.1 · en attente de @Charlie ou d’un clic'})
+      chrome.action.setTitle({tabId:id,title:state.mode ? 'Charlie 2.6.2 · ON dans cet onglet' : state.mode === false ? 'Charlie 2.6.2 · OFF par clic sur l’icône' : 'Charlie 2.6.2 · en attente de @Charlie ou d’un clic'})
     ]).catch(() => {});
     return state;
   }).finally(() => { if(tabModeJobs.get(id) === job)tabModeJobs.delete(id); });

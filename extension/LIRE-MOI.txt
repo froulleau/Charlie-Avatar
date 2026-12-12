@@ -1,26 +1,26 @@
-Charlie 2.6.1 · Charlie réfléchit
+Charlie 2.6.2 · Charlie réfléchit
 Chrome et Edge sur Mac et PC
 
 INSTALLER
-1. Décompresse Charlie-2.6.1.zip et conserve le dossier sur ton ordinateur.
+1. Décompresse Charlie-2.6.2.zip et conserve le dossier sur ton ordinateur.
 2. Ouvre chrome://extensions dans Chrome ou edge://extensions dans Edge.
    Désactive les anciennes versions de Charlie. Ferme aussi l’ancienne
    fenêtre de projection.
 3. Active le mode développeur, clique sur « Charger l’extension non empaquetée »
-   et choisis le dossier Charlie-2.6.1 qui contient manifest.json.
+   et choisis le dossier Charlie-2.6.2 qui contient manifest.json.
 4. Retourne dans ChatGPT et sélectionne @Charlie IA Nov 2026 dans ta conversation.
    Si tu avais masqué le portrait avec OFF, clique sur l’icône Charlie du navigateur.
 
 QUAND CHARLIE RÉFLÉCHIT
-Le fond bleu turquoise et deux anneaux lumineux apparaissent sur le
-portrait et en réunion quand ChatGPT prépare une réponse. Une onde lumineuse
-passe sur les écouteurs à la fin de la réponse écrite ou au début de la voix.
-Charlie sourit si sa bouche est libre. L’animation est silencieuse et automatique.
-Si ton ordinateur réduit les animations, la lumière reste fixe.
+Quand ChatGPT travaille, de fins filets turquoise apparaissent en douceur
+sur le front de Charlie. Ils s’estompent à la fin de la réponse ou quand
+Charlie prend la parole. Le portrait et la projection suivent le même rythme.
+Avec la réduction des animations, la lumière reste fixe.
 
-Charlie réagit à l’envoi écrit et aux indicateurs de génération de ChatGPT.
-En mode vocal, l’animation peut attendre la transcription. Une réponse très rapide
-laisse une onde lumineuse sans retarder la voix. Le micro garde son réglage.
+Charlie suit les signes de travail et les changements de texte dans ChatGPT.
+Si tous les indices disparaissent, le délai de secours est de deux minutes
+avant les premiers mots et de trente secondes après une réponse partielle.
+La réflexion peut reprendre si le texte progresse à nouveau.
 
 LA PAUSE LECTURE
 Après 30 secondes sans activité détectée, Charlie lit en silence
@@ -46,8 +46,9 @@ Survole une icône pour lire son infobulle. Au clavier, utilise Tab puis Entrée
 ON ET OFF
 Une fois Charlie activé, ON reste mémorisé pour cet onglet ChatGPT, y compris
 après la première réponse, un changement de conversation ou un rechargement.
-Clique sur l’icône du navigateur pour le masquer. Une nouvelle invocation de
-@Charlie peut le réafficher. Fermer l’onglet efface sa préférence.
+OFF coupe le portrait, la lecture et la projection. Même @Charlie ne peut
+pas le relancer dans cet onglet. Clique sur l’icône pour revenir sur ON.
+Fermer l’onglet efface sa préférence. Le micro de ChatGPT reste indépendant.
 La fenêtre de projection reste liée à la conversation dans laquelle tu l’as ouverte.
 
 PENDANT LA RÉUNION

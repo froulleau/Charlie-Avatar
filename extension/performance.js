@@ -1,6 +1,6 @@
 (()=> {
 'use strict';
-if(globalThis.CharliePerformance261)return;
+if(globalThis.CharliePerformance262)return;
 const clamp=(v,lo=0,hi=1)=>Math.max(lo,Math.min(hi,v));
 const ease=v=>{v=clamp(v);return v*v*(3-2*v)};
 const follow=(a,b,dt,speed)=>a+(b-a)*(-Math.expm1(-speed*dt));
@@ -279,8 +279,8 @@ class Avatar{
     this.mouth=new Articulation(images.articulation,makeCanvas);
   }
   draw(a,s,r=null,f=null){
-    const reading=globalThis.CharlieReading261;
-    const thinking=globalThis.CharlieThinking261;
+    const reading=globalThis.CharlieReading262;
+    const thinking=globalThis.CharlieThinking262;
     if(r)f=null;
     if(f){
       a=thinking.pose(a,f);
@@ -302,7 +302,6 @@ class Avatar{
     // Keep the crown below the fixed controls on narrow ChatGPT windows.
     if(f && this.clearance)c.translate(0,this.clearance*f.settle);
     if(r)this.book.light(c,r);
-    if(f)thinking.sky(c,f);
     c.save();c.translate(256+a.x*.52,509);c.rotate(a.bodyTilt);
     c.scale(1.12+a.expand,1.04+a.lift/235);c.drawImage(this.images.body,-256,-248,512,253);c.restore();
     // One transform from the original textures to the display. No strip seams, no small intermediate head canvas.
@@ -323,7 +322,18 @@ class Avatar{
     }
     if(r)reading.eyes(c,this.images.neutral,r);
     if(f){
-      reading.eyes(c,this.images.neutral,f);
+      // Blend the whole eye as one layer. Fading the white and the iris
+      // separately would wash out the pupils at both ends of the transition.
+      if(f.focus>=1)reading.eyes(c,this.images.neutral,f);
+      else if(f.focus>0){
+        this.eyeLayer??=this.makeCanvas(420,180);
+        const layer=this.eyeLayer.getContext('2d');
+        layer.clearRect(0,0,420,180);
+        layer.save();layer.scale(2,2);layer.translate(-154,-118);
+        reading.eyes(layer,this.images.neutral,{...f,focus:1});
+        layer.restore();
+        c.save();c.globalAlpha=f.focus;c.drawImage(this.eyeLayer,154,118,210,90);c.restore();
+      }
       thinking.lights(c,f);
     }
     if(a.blink>.01){
@@ -370,5 +380,5 @@ class Conversation{
     return assetPromise;
   }
 
-globalThis.CharliePerformance261=Object.freeze({Avatar,Conversation,Presence,clamp,normalise,makeCanvas,binAssets});
+globalThis.CharliePerformance262=Object.freeze({Avatar,Conversation,Presence,clamp,normalise,makeCanvas,binAssets});
 })();

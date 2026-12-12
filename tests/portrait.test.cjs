@@ -9,7 +9,7 @@ const {spawnSync}=require('node:child_process');
 const chrome=['/usr/bin/google-chrome','/opt/google/chrome/chrome'].find(p=>fs.existsSync(p));
 // Exercise the installed content code in a small viewport, including the closed
 // shadow root, input listeners, frame loop, caption CSS and packaged images.
-test('Chrome affiche le halo dès Entrée et au clic, sans attendre le bouton Stop',{skip:!chrome},()=>{
+test('Chrome maintient la réflexion puis coupe Charlie sur OFF, même en pleine lecture',{skip:!chrome},()=>{
   const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'charlie-small-'));
   try{
     const file=path.join(tmp,'small.html');
@@ -51,16 +51,42 @@ test('Chrome affiche le halo dès Entrée et au clic, sans attendre le bouton St
           const idle=render(1010);
           const editor=document.querySelector('textarea');
           editor.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));
-          const sent=render(1430);
+          const apply=(revision,mode)=>message({charlie:'apply-tab-mode',state:{revision,mode}},{id:'local'},()=>{});
+          const has=attr=>shadow.querySelector('figure').hasAttribute(attr);
+          const sent=render(2510);
           const caption=label.textContent.includes('Réfléchit')&&label.getBoundingClientRect().width>0;
-          window.dispatchEvent(new CustomEvent('charlie-presence-v261-mouth',{detail:JSON.stringify({level:.65,round:.1,spread:.2,formant:.3,hiss:.1})}));
-          const response=render(1510);
-          const speaking=!shadow.querySelector('figure').hasAttribute('data-thinking');
-          const back=render(3700);
+          window.dispatchEvent(new CustomEvent('charlie-presence-v262-mouth',{detail:JSON.stringify({level:.65,round:.1,spread:.2,formant:.3,hiss:.1})}));
+          render(2590);
+          const speaking=!has('data-thinking') && label.textContent.includes('Voix');
+          render(4900);
           document.querySelector('button').click();
-          const click=render(4100);
-          const pass=caption&&speaking&&sent>idle+.07&&response>idle+.07&&back<idle+.03&&click>idle+.07;
-          result.textContent=pass?'passed':JSON.stringify({caption,speaking,idle,sent,response,back,click});
+          const click=render(6350);
+          render(45000);
+          const sustained=has('data-thinking')&&!has('data-reading');
+          const article=document.createElement('article');
+          article.dataset.turn='assistant';
+          article.innerHTML='<div data-message-author-role="assistant" data-message-id="example"><div class="markdown">Réponse terminée</div></div><button data-testid="copy-turn-action-button">Copier</button>';
+          document.querySelector('main').append(article);
+          apply(2,true);render(47000);
+          const done=!has('data-thinking');
+          render(81000);
+          const reading=has('data-reading');
+          const previous=shadow.host;
+          apply(3,false);
+          editor.value='@Charlie';editor.dispatchEvent(new Event('input',{bubbles:true}));
+          editor.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));
+          apply(2,true);
+          frame(130000);
+          const off=!previous.isConnected&&!document.querySelector('[data-charlie-owner]')&&document.documentElement.hasAttribute('data-charlie-off');
+          ms=131000;apply(4,true);await Promise.resolve();frame(131010);
+          const restored=shadow.host.isConnected && shadow.host!==previous && !has('data-reading');
+          document.querySelector('button').click();
+          frame(133000);
+          const working=has('data-thinking');
+          apply(5,false);
+          const offAgain=!shadow.host.isConnected;
+          const checks={caption,speaking,sustained,done,reading,off,restored,working,offAgain,soft:sent<idle+.045&&click<idle+.045};
+          result.textContent=Object.values(checks).every(Boolean)?'passed':JSON.stringify({...checks,idle,sent,click});
         }catch(e){result.textContent=String(e.stack||e)}
       };
       </script>`);

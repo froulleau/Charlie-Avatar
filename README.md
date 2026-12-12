@@ -11,11 +11,15 @@ Extension pour ChatGPT sur Chrome et Edge, sur Mac et PC. Charlie accompagne les
 
 L’installation et les mises à jour se font manuellement. Les utilisateurs doivent avoir accès au dépôt privé pour télécharger la version.
 
+## Afficher et couper Charlie
+
+Cliquez sur l’icône de Charlie pour passer sur **OFF**. Le portrait disparaît, la projection s’arrête et le livre reste fermé. Même après un rechargement ou une nouvelle mention de @Charlie, seul un clic sur l’icône permet de repasser sur **ON** dans cet onglet. La conversation ChatGPT et son micro gardent leurs propres commandes.
+
 ## Quand Charlie réfléchit
 
-Un fond bleu turquoise, deux anneaux lumineux et des connexions sur le front apparaissent quand ChatGPT prépare une réponse. La mention « Réfléchit… » reste visible même dans un portrait étroit. Le regard change au fil de l’attente. Une onde discrète parcourt les écouteurs quand le texte est prêt ou que la voix démarre. Le mode réunion suit le même rythme. Aucun nouveau réglage à activer.
+De fins filets turquoise apparaissent progressivement sur le front. Le regard suit doucement leur mouvement. La lumière s’estompe en fin de réponse ou quand Charlie prend la parole. La fenêtre de réunion suit le même rythme.
 
-L’extension détecte l’envoi au clavier ou au clic, les commandes de génération visibles et les changements de transcription. Quand une nouvelle question apparaît sans indicateur de génération, Charlie attend jusqu’à huit secondes un premier signe de réponse. Une réponse en cours de rédaction prolonge la scène. Un simple silence ne la déclenche pas.
+L’extension suit les commandes de génération et l’évolution du texte affiché par ChatGPT. Un indicateur de travail actif garde la réflexion en cours, même pendant une longue recherche. La fin est détectée sur la réponse en cours. Si tous les indices disparaissent, le délai de secours est de deux minutes avant les premiers mots et de trente secondes après un texte partiel. L’animation peut reprendre si le texte progresse à nouveau.
 
 ## La pause lecture
 
