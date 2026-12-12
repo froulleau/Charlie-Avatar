@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  if(globalThis.CharlieThinking280) return;
+  if(globalThis.CharlieThinking290) return;
   const clamp=x=>Math.min(1,Math.max(0,x));
   const ease=x=>(x=clamp(x),x*x*(3-2*x));
   const bell=(x,start,duration)=>Math.sin(Math.PI*clamp((x-start)/duration))**2;
@@ -417,7 +417,10 @@
     [310,58, 285,59, 295,78, 259,81]
   ];
   function lights(c,f){
-    const k=f.strength;
+    const b=f.behavior;
+    const varying=!!b&&!f.reduced;
+    const phaseTime=varying?b.lightPhase:f.s;
+    const k=f.strength*(varying ? .90+.075*Math.cos(phaseTime*1.52) : 1);
     if(k<.002)return;
     c.save();
     c.globalAlpha=k;
@@ -427,7 +430,9 @@
     c.restore();
     c.lineCap='round';
     filaments.forEach(([x,y,a,b,d,e,u,v],i)=>{
-      const phase=(f.s/(3.8+(i%3)*.65)+i*.38197)%1;
+      const phase=(phaseTime/(3.8+(i%3)*.65)+i*.38197)%1;
+      const balance=varying?.84+.16*Math.sin(phaseTime*.92)*(x<258?-1:1):1;
+      c.globalAlpha=k*balance;
       const inv=1-phase;
       const px=inv**3*x+3*inv**2*phase*a+3*inv*phase**2*d+phase**3*u;
       const py=inv**3*y+3*inv**2*phase*b+3*inv*phase**2*e+phase**3*v;
@@ -442,8 +447,19 @@
       glow(c,px,py,17,'12,233,238',.57*fade);
       dot(c,px,py,2.4*fade,'#e3fffc');
     });
+    c.globalAlpha=k;
+    if(varying){
+      const power=(.53+.47*Math.cos(phaseTime*2.35))*(1-.79*b.deep);
+      // The moving reflection is clipped to the two recessed ear rings.
+      for(const x of [120,394]){
+        c.save();c.translate(x,176);c.scale(.34,1);c.rotate(phaseTime*.89);
+        c.strokeStyle='rgba(104,250,247,'+(.24+.52*power)+')';c.lineWidth=5;
+        c.beginPath();c.arc(0,0,45,0,1.44);c.stroke();c.restore();
+      }
+      glow(c,258,29,17,'94,239,252',power*.58);
+    }
     glow(c,258,28,21,'82,236,237',.24+.14*f.breath);
     c.restore();
   }
-  globalThis.CharlieThinking280=Object.freeze({Thinking,signals,pose,lights,isStop});
+  globalThis.CharlieThinking290=Object.freeze({Thinking,signals,pose,lights,isStop});
 })();

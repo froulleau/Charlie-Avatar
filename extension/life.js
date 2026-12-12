@@ -1,6 +1,6 @@
 (() => {
 'use strict';
-if(globalThis.CharlieLife280)return;
+if(globalThis.CharlieLife290)return;
 const clamp=x=>Math.max(0,Math.min(1,x));
 const mix=(x,y,k)=>x+(y-x)*k;
 const smooth=x=>(x=clamp(x),x*x*(3-2*x));
@@ -8,7 +8,7 @@ const ramp=(t,a,b)=>smooth((t-a)/(b-a));
 const span=(t,a,b,fade)=>ramp(t,a,a+fade)*(1-ramp(t,b-fade,b));
 const bell=(t,a,d)=>t<=a||t>=a+d?0:Math.sin(Math.PI*(t-a)/d)**2;
 const tau=Math.PI*2;
-const moments=globalThis.CharlieMoments280;
+const moments=globalThis.CharlieMoments290;
 const dreams=['sheep','earth','coffee','heart','forest','books'];
 
 // The timeline is sampled by the existing animation frame. No timers run in
@@ -16,11 +16,12 @@ const dreams=['sheep','earth','coffee','heart','forest','books'];
 class Life {
   constructor(seed=Math.random()*4294967296){
     this.seed=seed>>>0;
+    this.behavior=new globalThis.CharlieBehavior290.Behavior(this.seed);
     this.at=this.heardAt=this.finishAt=this.breathAt=this.interruptAt=this.wakeAt=this.dragAt=this.cursorAt=-1e6;
     this.lastSpeech=-1e6;this.wasTalking=false;this.wasListening=false;this.wasBusy=false;
     this.lean=0;this.night=0;this.wakeFrom=0;this.lastIdle=0;
     this.cursorX=this.cursorY=0;this.book=null;this.lowerAt=null;
-    this.shoveAt=this.smallAt=this.workStart=this.solved=-1e6;
+    this.shoveAt=this.smallAt=this.workStart=-1e6;
     this.visibleTime=0;this.nextRare=7200+this.random()*3600;
     this.plan();
   }
@@ -56,20 +57,19 @@ class Life {
   pointer(t,x,y){this.cursorAt=t;this.cursorX=x;this.cursorY=y}
   drag(t){this.dragAt=t}
   heard(t){if(t-this.heardAt>2)this.heardAt=t}
-  frame(t,{idle=0,listen=false,talking=false,busy=false,meeting=false,reduced=false,reading=null,wall=null,side=-1,room=1}={}){
+  frame(t,{idle=0,listen=false,talking=false,busy=false,meeting=false,reduced=false,reading=null,wall=null,side=-1,room=1,success=true}={}){
     const dt=Math.max(0,Math.min(.1,t-this.at));this.at=t;
     if(!meeting&&!reduced)this.visibleTime+=dt;
     if(idle<1&&this.lastIdle>12)this.plan();
     if(busy&&!this.wasBusy)this.workStart=t;
-    if(this.wasBusy&&!busy&&!listen&&!meeting&&!talking&&t-this.workStart>2)this.solved=t;
-    if(busy||listen||talking||meeting||reduced)this.solved=-1e6;
     if(!this.clock||this.clockAt>t||t-this.clockAt>=1||wall){
       this.clock=wall||new Date();this.clockAt=t;
     }
     this.lastIdle=idle;
     if(listen&&!this.wasListening&&t-this.lastSpeech<1.3)this.interruptAt=t;
     if(!listen&&this.wasListening)this.heard(t);
-    if(this.wasBusy&&!busy&&!listen&&!meeting)this.finishAt=t;
+    if(this.wasBusy&&!busy&&success&&!listen&&!meeting)this.finishAt=t;
+    if(busy||listen||reduced||meeting)this.finishAt=-1e6;
     if(talking){
       if(!this.wasTalking&&t-this.lastSpeech>1.6)this.breathAt=t;
       this.lastSpeech=t;
@@ -79,6 +79,7 @@ class Life {
     const quiet=!meeting&&!busy&&!listen&&!talking;
     const age=quiet?idle:0;
     if(reduced){
+      this.behavior.frame(t,{reduced});
       this.night=0;this.wakeAt=-1e6;this.book=this.lowerAt=null;
       return {reading:quiet?reading:null,reduced:true,t,age,state:quiet&&reading?'book':'normal'};
     }
@@ -142,14 +143,15 @@ class Life {
     const bx=74+375*u+32*Math.sin(12*u),by=113+56*Math.sin(8*u)-56*Math.sin(3*u);
     const state=sleep?'sleep':doze?'doze':yawn>.01?'yawn':kind|| (glasses?'glasses':reading?'book':look?'look':'normal');
     const inertia=quiet?Math.exp(-5*(t-this.shoveAt))*Math.cos(11*(t-this.shoveAt)):0;
-    const work=busy&&!talking&&!listen&&!meeting?t-this.workStart:0;
+    const work=busy&&!talking&&!listen?Math.max(0,t-this.workStart):0;
+    const behavior=this.behavior.frame(t,{busy,talking,listen,meeting,reduced,age,reading,kind,rest,work,success});
     const hour=this.clock.getHours();
-    return {t,age,reading,lowering,side,room,work,night:!meeting&&(hour<6||hour>=22),
+    return {t,age,reading,lowering,side,room,work,behavior,quiet,night:quiet&&(hour<6||hour>=22),
       shoveX:(this.dx||0)*inertia,shoveY:(this.dy||0)*inertia,
-      squeeze:quiet&&age<10?bell(t,this.smallAt,1.6):0,merge:bell(t,this.solved,1.25),
+      squeeze:quiet&&age<10?bell(t,this.smallAt,1.6):0,
       kind,u,fx,glasses,rest,doze,sleep,nod,jerk,yawn,look,wake,state,dream,bubble,dreamTime,
       lean:this.lean,smile:bell(t,this.heardAt,1.6),interrupt:bell(t,this.interruptAt,.84),
-      flash:Math.max(bell(t,this.finishAt,.89),bell(t,this.breathAt,.68)*.48)*(meeting?.48:1),
+      flash:bell(t,this.finishAt,.89),
       breath:bell(t,this.breathAt,.76),drag,attention,cursor,cx:this.cursorX,cy:this.cursorY,
       butterfly,bx,by};
   }
@@ -192,7 +194,8 @@ function pose(a,s,v){
     a.y-=jerk*12;a.roll+=jerk*.062;
     a.blink=Math.max(a.blink,ramp(rest,.12,.76),.2*doze);
   }
-  return moments.act(a,s,v);
+  ({a,s}=moments.act(a,s,v));
+  return globalThis.CharlieBehavior290.apply(a,s,v.behavior);
 }
 const mint='#89f9ed',ice='#e4ffff',gold='#ffd384',navy='#102940';
 function line(c,path,color,width=2){
@@ -243,7 +246,7 @@ function face(c,v){
   moments.mask(c,v);
   if(v.flash>.001){
     c.save();c.globalAlpha=v.flash;
-    glow(c,258,31,45,'#70fffbbd');star(c,258,31,13+7*v.flash,ice);
+    glow(c,258,31,32,'#70fffba4');
     line(c,'M206 87Q253 105 273 71T341 84','#91fff4b8',2.5);
     c.restore();
   }
@@ -378,6 +381,20 @@ function panel(c,v){
 }
 // The shoulder seam follows the same transform as the shirt.
 function collar(c,v){
+  const b=v.behavior;
+  if(b&&(b.mode==='work'||b.swallow>0)){
+    c.save();
+    if(b.mode==='work'){
+      const phase=b.lightPhase*.52%1;
+      c.globalAlpha=(.28+.17*b.breath)*(1-.63*b.deep)*Math.sin(Math.PI*phase);
+      glow(c,0,-94-phase*42,13,'#42f2ffdc');
+    }
+    if(b.swallow>0){
+      c.globalAlpha=b.swallow*.46;
+      glow(c,0,-121+19*b.swallow,10,'#c7e9fdb6');
+    }
+    c.restore();
+  }
   if(v.kind!=='collar'||!v.fx)return;
   c.save();
   c.globalAlpha=v.fx;
@@ -394,7 +411,7 @@ function foreground(c,v){
   if(v.reduced)return;
   c.save();c.lineJoin=c.lineCap='round';
   moments.front(c,v);
-  if(v.rest>.001)night(c,v);
+  if(v.quiet&&v.rest>.001)night(c,v);
   if(v.fx>0){
     c.globalAlpha=v.fx;
     if(v.butterfly){
@@ -411,5 +428,5 @@ function foreground(c,v){
   }
   c.restore();
 }
-globalThis.CharlieLife280=Object.freeze({Life,pose,face,collar,foreground,dreams:Object.freeze(dreams)});
+globalThis.CharlieLife290=Object.freeze({Life,pose,face,collar,foreground,dreams:Object.freeze(dreams)});
 })();

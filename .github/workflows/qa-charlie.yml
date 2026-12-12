@@ -1,7 +1,7 @@
 name: Charlie | essais du ZIP
 on:
   push:
-    branches: ['qa/charlie-269', 'qa/charlie-270', 'qa/charlie-280']
+    branches: ['qa/charlie-269', 'qa/charlie-270', 'qa/charlie-280', 'qa/charlie-290']
 permissions:
   contents: read
 jobs:

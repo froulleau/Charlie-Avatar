@@ -1,6 +1,6 @@
 (()=> {
 'use strict';
-if(globalThis.CharliePerformance280)return;
+if(globalThis.CharliePerformance290)return;
 const clamp=(v,lo=0,hi=1)=>Math.max(lo,Math.min(hi,v));
 const ease=v=>{v=clamp(v);return v*v*(3-2*v)};
 const follow=(a,b,dt,speed)=>a+(b-a)*(-Math.expm1(-speed*dt));
@@ -211,9 +211,9 @@ class Articulation{
     const active=clamp(s.jaw*5);
     const half=43.2*(1+.053*s.spread*active-.037*s.round*active);
     const ly=mean-4*(s.smile||0),ry=mean+.35*active-5.5*(s.smile||0);
-    const upperMid=279.5-2.0*s.jaw+.75*s.bite;
+    const upperMid=279.5-2.0*s.jaw+.75*s.bite-.9*(s.press||0);
     const gap=.25+19.5*s.jaw*(1-.82*s.seal)*(1-.31*s.bite);
-    const lipThickness=6.1+.63*s.seal-.25*s.bite;
+    const lipThickness=6.1+.63*s.seal-.25*s.bite+1.35*(s.press||0);
     // Work in a tight box; edges of the patch are below visible alpha.
     const x0=centre-half*1.35,x1=centre+half*1.35;
     const y0=Math.min(ly,ry,upperMid)-22,y1=Math.max(ly,ry,upperMid+gap)+23;
@@ -272,6 +272,14 @@ class Articulation{
     ctx.drawImage(this.canvas,0,0,px,py,x0,y0,x1-x0,y1-y0);
   }
 }
+function portraitRig(a,rise=0){
+  const zoom=1+.28*clamp(rise);
+  const shoulders=509-clamp(a.lift*.46,-3,5);
+  // A nod can hide part of the neck. Never uncover more neck when looking up.
+  const tuck=clamp(a.y+.19*a.lift,0,94);
+  const chin=shoulders-163+78*(1-1/zoom)+tuck;
+  return {zoom,shoulders,chin};
+}
 class Avatar{
   constructor(canvas,images,makeCanvas){
     this.canvas=canvas;this.images=images;this.ctx=canvas.getContext('2d',{alpha:false});
@@ -279,10 +287,12 @@ class Avatar{
     this.mouth=new Articulation(images.articulation,makeCanvas);
   }
   draw(a,s,r=null,f=null,scene=null){
-    const life=globalThis.CharlieLife280;
-    const reading=globalThis.CharlieReading280;
-    const thinking=globalThis.CharlieThinking280;
+    const life=globalThis.CharlieLife290;
+    const reading=globalThis.CharlieReading290;
+    const thinking=globalThis.CharlieThinking290;
     if(r)f=null;
+    const expression=scene?.behavior;
+    if(f&&expression)f=globalThis.CharlieBehavior290.eyes(f,expression);
     if(f){
       a=thinking.pose(a,f);
       if(!s.speaking)s={...s,smile:f.smile};
@@ -294,7 +304,7 @@ class Avatar{
     }
     if(scene)({a,s}=life.pose(a,s,scene));
     const w=this.canvas.width,h=this.canvas.height,scale=h/551;
-    const effects=globalThis.CharlieMoments280;
+    const effects=globalThis.CharlieMoments290;
     const rise=scene?.kind==='peek'?scene.fx*scene.room:0;
     const extra=rise&&this.crown?Math.ceil(h*.34):0;
     // Render one continuous image, splitting the transparent overhang only at
@@ -338,15 +348,27 @@ class Avatar{
       this.ctx.drawImage(this.stage,0,-extra);
     }
   }
+  drawLids(c,blink,r){
+    if(blink<=.01)return;
+    const n=Math.round(clamp(blink)*15);
+    c.globalAlpha=r?ease((blink-.20*r.focus)/.32):ease(blink/.24);
+    c.drawImage(this.images.lids,n%4*197,Math.floor(n/4)*81,197,81,157,129,197,81);
+    c.globalAlpha=1;
+  }
   drawPerson(c,a,s,r,f,scene,scale,w,h,life,reading,thinking,rise){
     c.save();c.translate(w/2-256*scale,h-504*scale);c.scale(scale,scale);
     if(r)this.book.light(c,r);
-    c.save();c.translate(256+a.x*.52,509);c.rotate(a.bodyTilt);
-    c.scale(1.12+a.expand,1.04+a.lift/235+.65*rise);c.drawImage(this.images.body,-256,-248,512,253);
+    // Approach the viewer with one uniform projection for the entire bust.
+    // The collar and chin travel together, even when the head clears the frame.
+    const rig=portraitRig(a,rise);
+    c.save();
+    c.translate(256,509);c.scale(rig.zoom,rig.zoom);c.translate(-256,-509);
+    c.save();c.translate(256+a.x*.52,rig.shoulders);c.rotate(a.bodyTilt);
+    c.scale(1.12+a.expand,1.04);c.drawImage(this.images.body,-256,-248,512,253);
     if(scene)life.collar(c,scene);
     c.restore();
     // One transform from the original textures to the display. No strip seams, no small intermediate head canvas.
-    c.save();c.translate(258+a.x+a.yaw*30,346+a.y-.27*a.lift-125*rise);
+    c.save();c.translate(258+a.x+a.yaw*30,rig.chin);
     c.rotate(a.roll);c.transform((1+a.advance)*Math.cos(a.yaw*.82),a.pitch*.057,-a.yaw*.041,1+a.advance+a.pitch*.035,0,0);
     c.translate(-258,-346);
     // At rest use the entire face. When the jaw opens, overlap the two
@@ -358,39 +380,54 @@ class Avatar{
       c.translate(0,227);c.scale(1,1+s.jaw*.040);c.translate(0,-227);
     }
     c.drawImage(this.images.neutral,102,2);
-    this.mouth.draw(c,s,scale*(1+a.advance));c.restore();
+    this.mouth.draw(c,s,scale*rig.zoom*(1+a.advance));c.restore();
+    const b=scene?.behavior;
+    const expression=r?null:f||(b?globalThis.CharlieBehavior290.eyes(null,b):null);
     const glance=Math.max(Math.abs(a.gazeX),Math.abs(a.gazeY));
-    if(glance>.025){
+    if(!expression&&glance>.025){
       const ix=Math.abs(a.gazeX)<.18?1:a.gazeX<0?0:2;
       const iy=Math.abs(a.gazeY)<.18?1:a.gazeY<0?0:2;
       c.globalAlpha=clamp(glance*.86);
       c.drawImage(this.images.gaze,ix*179,iy*48,179,48,169,153,179,48);c.globalAlpha=1;
     }
     if(r)reading.eyes(c,this.images.neutral,r);
-    if(f){
+    if(expression){
+      const eyes=expression;
       // Blend the whole eye as one layer. Fading the white and the iris
       // separately would wash out the pupils at both ends of the transition.
-      if(f.focus>=1)reading.eyes(c,this.images.neutral,f);
-      else if(f.focus>0){
+      if(eyes.focus>=1)reading.eyes(c,this.images.neutral,eyes);
+      else if(eyes.focus>0){
         this.eyeLayer??=this.makeCanvas(420,180);
         const layer=this.eyeLayer.getContext('2d');
         layer.clearRect(0,0,420,180);
         layer.save();layer.scale(2,2);layer.translate(-154,-118);
-        reading.eyes(layer,this.images.neutral,{...f,focus:1});
+        reading.eyes(layer,this.images.neutral,{...eyes,focus:1});
         layer.restore();
-        c.save();c.globalAlpha=f.focus;c.drawImage(this.eyeLayer,154,118,210,90);c.restore();
+        c.save();c.globalAlpha=eyes.focus;c.drawImage(this.eyeLayer,154,118,210,90);c.restore();
       }
-      thinking.lights(c,f);
+      if(f)thinking.lights(c,f);
     }
     if(scene?.kind==='dust'){
       reading.eyes(c,this.images.neutral,{focus:scene.fx,gaze:1,down:.69,thought:0,smile:0,up:0,frown:0,cross:true});
     }
-    if(a.blink>.01){
-      const n=Math.round(a.blink*15);c.globalAlpha=r?ease((a.blink-.20*r.focus)/.32):ease(a.blink/.24);
-      c.drawImage(this.images.lids,n%4*197,Math.floor(n/4)*81,197,81,157,129,197,81);c.globalAlpha=1;
+    if(b?.left||b?.right){
+      for(const right of [false,true]){
+        c.save();c.beginPath();c.rect(right?258:154,128,104,84);c.clip();
+        this.drawLids(c,Math.max(a.blink,right?b.right:b.left),r);c.restore();
+      }
+    }else if(a.blink>.01)this.drawLids(c,a.blink,r);
+    if(b?.puff>.01&&!s.speaking){
+      // A small change in cheek highlights, no change to the face contour.
+      c.save();c.globalAlpha=.16*b.puff;
+      for(const x of [190,324]){
+        const light=c.createRadialGradient(x,247,0,x,247,31);
+        light.addColorStop(0,'#defaff');light.addColorStop(1,'#defaff00');
+        c.fillStyle=light;c.fillRect(x-31,216,62,62);
+      }
+      c.restore();
     }
     if(scene)life.face(c,scene);
-    c.restore();
+    c.restore();c.restore();
     if(r)this.book.draw(c,r);
     else if(scene?.lowering&&this.book)this.book.draw(c,scene.lowering);
     if(scene)life.foreground(c,scene);
@@ -466,5 +503,5 @@ class Conversation{
     return assetPromise;
   }
 
-globalThis.CharliePerformance280=Object.freeze({Avatar,Conversation,TabPlayback,Presence,clamp,normalise,makeCanvas,binAssets});
+globalThis.CharliePerformance290=Object.freeze({portraitRig,Avatar,Conversation,TabPlayback,Presence,clamp,normalise,makeCanvas,binAssets});
 })();

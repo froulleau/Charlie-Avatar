@@ -9,11 +9,11 @@
   };
   const question = byId('question'), label = byId('label'), answer = byId('answer'), sources = byId('sources');
   const activity = byId('activity'), lamp = byId('lamp'), canvas = byId('portrait'), fullscreen = byId('fullscreen');
-  const {Avatar, Conversation, Presence, binAssets, makeCanvas, clamp} = globalThis.CharliePerformance280;
+  const {Avatar, Conversation, Presence, binAssets, makeCanvas, clamp} = globalThis.CharliePerformance290;
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const actor = new Presence(Math.floor(Math.random() * 4294967295));
   const dialogue = new Conversation();
-  const life = new globalThis.CharlieLife280.Life();
+  const life = new globalThis.CharlieLife290.Life();
   let listening=false;
   let renderer = null, port = null, tick = 0, closed = false, connected = false;
   let portraitImages=null, portraitFrame=0;
@@ -22,10 +22,10 @@
   let sample = null, sampleAt = -10, stateAt = -10, lastFrame = 0;
   let voice = false, playing = false, muted = false, lastQuestion = null, lastSpeechText = '';
   const now = () => performance.now() / 1000;
-  const reader = new globalThis.CharlieReading280.Reader(now());
-  const thinking = new globalThis.CharlieThinking280.Thinking();
+  const reader = new globalThis.CharlieReading290.Reader(now());
+  const thinking = new globalThis.CharlieThinking290.Thinking();
 
-  const controls = globalThis.CharlieControls280;
+  const controls = globalThis.CharlieControls290;
   const panel = byId('subtitles'), transcript = byId('transcript'), noLines = byId('caption-empty');
   const turnLines = new Map(), history = new Map();
   let latestView=null, retryTimer=0, retryDelay=250, lastContact=0;
@@ -110,7 +110,7 @@
     // End the local thought on speech even if its last snapshot is still active.
     if (speech.speaking && thinking.active) thinking.speak(t);
     if (speech.speaking || thinking.active || !connected) reader.active(t);
-    const scene=life.frame(t,{meeting:true,busy:connected&&thinking.active,listen:fresh&&listening,
+    const scene=life.frame(t,{success:thinking.success,meeting:true,busy:connected&&thinking.active,listen:fresh&&listening,
       talking:speech.speaking,reduced:motion.matches});
     const thought=connected?thinking.frame(t,motion.matches):null;
     try { renderer.draw(actor.frame(t, speech.level, speech.speaking, motion.matches), speech, null, thought, scene); }

@@ -1,9 +1,9 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
-for(const name of ['reading','thinking','performance','moments','life'])require('../extension/'+name+'.js');
-const {Life,pose,dreams}=global.CharlieLife280;
-const {Presence,Conversation}=global.CharliePerformance280;
-const {Reader}=global.CharlieReading280;
+for(const name of ['reading','thinking','performance','moments','behavior','life'])require('../extension/'+name+'.js');
+const {Life,pose,dreams}=global.CharlieLife290;
+const {Presence,Conversation}=global.CharliePerformance290;
+const {Reader}=global.CharlieReading290;
 function timeline(seed=51){
   const director=new Life(seed),reader=new Reader(0);
   return {director,at:(t,input={})=>director.frame(t,{idle:t,reading:reader.frame(t),...input})};
@@ -81,7 +81,7 @@ test('le livre descend sans retenir la parole puis reste fermé au réveil',()=>
   at(617);assert.equal(at(618,{idle:0}).lowering,null);
 });
 test('le calendrier suit l’heure locale, y compris les fêtes',()=>{
-  const {daily}=global.CharlieMoments280;
+  const {daily}=global.CharlieMoments290;
   const moment=(h,day=10,m=11,r=0)=>daily(new Date(2026,m,day,h),()=>r);
   assert.equal(moment(2),'moon');assert.equal(moment(8),'coffee');assert.equal(moment(13),'lunch');
   assert.equal(moment(15),'stretch');assert.equal(moment(15,10,11,1),'focus');
@@ -91,7 +91,7 @@ test('sortie du cadre au premier repos et interruption par le clavier, la parole
   const {at,director}=timeline();
   const v=at(19.5);assert.equal(v.kind,'peek');assert.equal(v.fx,1);
   assert.equal(at(20,{idle:0}).fx,0);
-  for(const name of [...global.CharlieMoments280.regular,...global.CharlieMoments280.rare]){
+  for(const name of [...global.CharlieMoments290.regular,...global.CharlieMoments290.rare]){
     director.events=[{name,at:15,length:9}];
     assert.equal(at(19).kind,name);
     for(const key of ['listen','busy','meeting','talking','reduced'])assert.ok(!at(20,{[key]:true}).kind);
@@ -110,11 +110,11 @@ test('les six surprises rares tournent sur le temps visible et ne sont pas rejou
     seen.add(s.kind);
     assert.ok(director.nextRare-director.visibleTime>=7200);
   }
-  assert.deepEqual(seen,new Set(global.CharlieMoments280.rare));
+  assert.deepEqual(seen,new Set(global.CharlieMoments290.rare));
 });
 test('inertie amortie, réduction et absence de surprises pendant le travail',()=>{
   const {director,at}=timeline();director.shift(0,-29,30);director.resize(0);
   assert.ok(at(.01).shoveX<0);assert.ok(at(.8).squeeze>.9);assert.ok(Math.abs(at(2).shoveY)<.01);
   at(8,{busy:true});assert.equal(at(1070,{busy:true}).work,1062);
-  assert.equal(at(1071,{talking:true}).work,0);assert.equal(at(1072,{meeting:true}).merge,0);
+  assert.equal(at(1071,{talking:true}).work,0);assert.equal(at(1072,{meeting:true}).flash,0);
 });

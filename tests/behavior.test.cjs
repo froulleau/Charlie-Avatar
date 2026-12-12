@@ -1,0 +1,109 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+for(const name of ['reading','thinking','performance','moments','behavior','life'])require('../extension/'+name+'.js');
+const {Behavior,profiles,phaseAt}=CharlieBehavior290;
+const {Presence,Conversation,portraitRig}=CharliePerformance290;
+const {Life,pose}=CharlieLife290;
+const work={busy:true};
+test('six tempéraments reproductibles avec une graine, variation entre conversations',()=>{
+  const names=new Set();
+  for(let n=0;n<150;n++){
+    const a=new Life(n),b=new Life(n);
+    const frames=[0,1.3,5,21,79].map(t=>a.frame(t,work).behavior);
+    assert.deepEqual(frames,[0,1.3,5,21,79].map(t=>b.frame(t,work).behavior));
+    assert.equal(new Set(frames.map(x=>x.profile)).size,1);
+    names.add(frames[0].profile);
+    assert.notEqual(a.nextConversation().behavior.seed,a.behavior.seed);
+  }
+  assert.equal(names.size,6);assert.deepEqual(names,new Set(profiles.map(x=>x.name)));
+});
+test('18 minutes de réflexion, gestes distincts, amplitudes bornées, aucun accessoire',()=>{
+  const seen=new Set(),variants=new Set();
+  for(let seed=0;seed<8;seed++){
+    const director=new Life(seed),actor=new Presence(seed),dialogue=new Conversation();
+    let previous=null,lastContact=0;
+    for(let i=0;i<4321;i++){
+      const t=i*.25;
+      const frame=director.frame(t,{...work,idle:t});
+      const b=frame.behavior,g=director.behavior.gesture;
+      assert.equal(b.mode,'work');
+      assert.ok(!frame.fx&&!frame.reading&&!frame.kind&&!frame.night&&!frame.sleep&&!frame.bubble);
+      if(g!==previous){
+        assert.notEqual(g.name,previous?.name);
+        assert.ok(phaseAt(t)[1].includes(g.name)||g.name==='contact');
+        previous=g;seen.add(g.name);
+        variants.add([g.amplitude,g.duration,g.fade,g.side].join('/'));
+        if(g.name==='contact')lastContact=t;
+      }
+      assert.ok(t-lastContact<85);
+      const result=pose(actor.frame(t,0,false,false),dialogue.frame(t,.05,null,false),frame);
+      assert.ok(Object.values(result.a).every(Number.isFinite));
+      assert.ok(Math.abs(result.a.roll)<=.21&&Math.abs(result.a.pitch)<=.23);
+      assert.ok(b.down>=-.44&&b.down<=.55);
+    }
+  }
+  assert.ok(variants.size>1000);
+  for(const name of ['focus','memory','meditate','contact','explore','insight','compare','check','map','doubt','scan','smirk'])assert.ok(seen.has(name),name);
+});
+test('saillie du portrait et levée de tête gardent la distance col-menton fixe',()=>{
+  for(let i=0;i<=100;i++)for(const lift of [-4,0,9,24]){
+    const rig=portraitRig({y:-36,lift},i/100);
+    const collar=rig.shoulders-85;
+    assert.ok(Math.abs((collar-rig.chin)*rig.zoom-78)<1e-8);
+  }
+  const life=new Life(8);
+  for(const side of [1,-1]){
+    const v=life.frame(20,{idle:20,side});
+    const a=new Presence(1).frame(20,0,false,false);
+    const {a:peek}=pose(a,{},v);
+    assert.equal(v.kind,'peek');assert.equal(peek.advance,a.advance);
+    assert.equal(peek.y,a.y);
+  }
+});
+test('les gestes ne modifient jamais la bouche en parole et la voix coupe le travail',()=>{
+  const life=new Life(123),actor=new Presence(),dialogue=new Conversation();
+  life.frame(0,work);life.frame(390,work);
+  for(let i=0;i<120;i++){
+    const t=391+i*.03;
+    const frame=life.frame(t,{talking:true,busy:true});
+    const speech=dialogue.frame(t,.03,{level:.6,round:.18,hiss:.05,spread:.12,formant:.36},true);
+    assert.ok(speech.speaking);
+    const before={...speech};
+    assert.equal(frame.behavior.mode,'talk');
+    assert.equal(frame.work,0);
+    const out=pose(actor.frame(t,.6,true,false),speech,frame);
+    assert.equal(out.s,speech);assert.deepEqual(out.s,before);
+  }
+  life.frame(395,{listen:true});
+  assert.ok(life.frame(395.42,{listen:true}).interrupt>.99);
+});
+test('mémoire de lecture, réveil, longue réflexion et reprise du regard après la parole',()=>{
+  const b=new Behavior(71);
+  const at=(t,s={})=>b.frame(t,{work:0,age:0,...s});
+  at(0,{reading:true});assert.ok(at(.15,{listen:true}).pitch>.03);
+  at(3,{rest:1});assert.ok(at(4,{listen:true}).lid>1);
+  at(6,work);at(140,{busy:true,work:134});
+  at(141);assert.ok(at(142.2).lift<-2);
+  at(148,{talking:true});assert.ok(at(149).attention>.95);
+  assert.equal(at(160,{reduced:true}),null);
+});
+test('réunion sobre et réduction des animations au premier plan',()=>{
+  const life=new Life(28);
+  for(let t=0;t<1200;t+=.5){
+    const v=life.frame(t,{meeting:true,busy:true,idle:t});
+    assert.ok(!v.kind&&!v.glasses&&!v.flash);
+    assert.ok(['scan','contact','focus','check','ponder'].includes(v.behavior.name));
+    assert.ok(v.behavior.weight<=.44);
+  }
+  assert.equal(life.frame(1201,{busy:true,reduced:true}).behavior,undefined);
+});
+test('aucun dessin externe en plein travail, y compris au-delà de dix minutes',()=>{
+  const life=new Life(88);
+  const noPaint=new Proxy({save(){},restore(){}},{get(o,k){if(k in o)return o[k];throw Error('dessin extérieur '+k)}});
+  for(const t of [0,1,6,56,60,145,370,610,901]){
+    const frame=life.frame(t,{busy:true,idle:t});
+    CharlieMoments290.front(noPaint,frame);
+    CharlieMoments290.behind(noPaint,frame);
+    CharlieMoments290.mask(noPaint,frame);
+  }
+});
