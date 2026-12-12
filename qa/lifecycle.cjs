@@ -60,6 +60,17 @@ async function run(){
         const hosts=document.querySelectorAll('aside[data-charlie-owner]:not([data-charlie-retired])');
         const root=hosts.length?chrome.dom.openOrClosedShadowRoot(hosts[0]):null;
         const fig=root?.querySelector('figure');
+        if(control==='peek'){
+          const crown=root.querySelector('.crown');
+          if(crown.hidden)return {peek:false};
+          const pixels=crown.getContext('2d').getImageData(0,0,crown.width,crown.height).data;
+          const rect=crown.getBoundingClientRect();
+          let count=0;
+          for(let i=3;i<pixels.length;i+=4)if(pixels[i]>80)count++;
+          return {peek:count>crown.width*crown.height*.06,
+            transparent:getComputedStyle(crown).pointerEvents==='none',
+            aligned:Math.abs(rect.bottom-fig.getBoundingClientRect().top)<1};
+        }
         if(control)root.querySelector('[data-control="'+control+'"]').click();
         return {count:hosts.length,off:document.documentElement.hasAttribute('data-charlie-off'),
           thinking:!!fig?.hasAttribute('data-thinking'),book:!!fig?.hasAttribute('data-reading'),
@@ -100,6 +111,9 @@ async function run(){
     await chip();await expect(live,'skill ID without @');
     await p.reload();await expect(live,'ON persisted');
     pass('ON/OFF, reload, explicit skill without @, unique portrait');
+    const view=await until(()=>inspect('peek'),s=>s.peek,'overhang pixels',24500);
+    assert.ok(view.transparent&&view.aligned,'overhang intercepts clicks or is detached');
+    pass('peek rendered outside the frame, aligned and pointer-transparent');
     for(const side of ['left','right']){
       const box=await p.locator('[data-charlie-owner]').boundingBox();
       await p.mouse.move(box.x+box.width*.4,box.y+box.height*.5);
