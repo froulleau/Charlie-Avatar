@@ -69,3 +69,12 @@ test('le bâillement reste local au portrait et ne change jamais la parole',()=>
   const real={...silent,speaking:true,jaw:.23};
   assert.equal(pose(out.a,real,at(302.6,{talking:true})).s,real);
 });
+test('le livre descend sans retenir la parole puis reste fermé au réveil',()=>{
+  const {at}=timeline();
+  const start=at(48);
+  const a=at(48.01,{idle:0,talking:true}),b=at(48.19,{idle:0,talking:true});
+  assert.equal(a.reading,null);assert.equal(start.reading.lift,a.lowering.lift);
+  assert.ok(b.lowering.lift<a.lowering.lift);
+  assert.equal(at(48.4,{idle:0,talking:true}).lowering,null);
+  at(617);assert.equal(at(618,{idle:0}).lowering,null);
+});

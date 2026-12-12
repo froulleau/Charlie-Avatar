@@ -18,7 +18,7 @@ class Life {
     this.at=this.heardAt=this.finishAt=this.breathAt=this.interruptAt=this.wakeAt=this.dragAt=this.cursorAt=-1e6;
     this.lastSpeech=-1e6;this.wasTalking=false;this.wasListening=false;this.wasBusy=false;
     this.lean=0;this.night=0;this.wakeFrom=0;this.lastIdle=0;
-    this.cursorX=this.cursorY=0;
+    this.cursorX=this.cursorY=0;this.book=null;this.lowerAt=null;
     this.plan();
   }
   random(){this.seed=(Math.imul(this.seed,1664525)+1013904223)>>>0;return this.seed/4294967296}
@@ -48,7 +48,7 @@ class Life {
     const quiet=!meeting&&!busy&&!listen&&!talking;
     const age=quiet?idle:0;
     if(reduced){
-      this.night=0;this.wakeAt=-1e6;
+      this.night=0;this.wakeAt=-1e6;this.book=this.lowerAt=null;
       return {reading:quiet?reading:null,reduced:true,t,age,state:quiet&&reading?'book':'normal'};
     }
     if(this.night>.02&&age<420){this.wakeAt=t;this.wakeFrom=this.night}
@@ -70,13 +70,23 @@ class Life {
     const cursor=quiet&&!event&&age<295?span(t-this.cursorAt,-.12,.98,.29):0;
     const attention=['clock','document','butterfly','battery','clean','collar'].includes(kind)?fx:0;
     const lift=1-ramp(age,295,298);
-    if(!quiet||age>=298||wake>.01||this.wakeAt>t-.72||reading?.out && reading.elapsed>=266)reading=null;
+    // A book that was already put down must not pop back into view on wake.
+    if(age<30||age>=298||wake>.01)reading=null;
+    let lowering=null;
     if(reading){
       const k=lift*(1-attention),joke=kind==='joke'?fx:0;
       reading={...reading,lift:reading.lift*k,focus:reading.focus*k,
         gaze:mix(reading.gaze,this.cursorX,cursor),down:mix(reading.down,this.cursorY,cursor),
         open:reading.open*(.58+.42*lift),smile:Math.max(reading.smile,joke),
         nod:reading.nod+joke*2.9*Math.sin(21*u),frown:Math.max(reading.frown,span(age,60,63,.8)*.72)};
+      this.book=reading;this.lowerAt=null;
+    }else if(this.book){
+      // Drop the prop separately from the face. The mouth and thought
+      // animation are free to respond immediately, even during the exit.
+      this.lowerAt??=t;
+      const exit=ramp(t-this.lowerAt,0,.32);
+      if(exit>=1||meeting||this.book.lift<.01)this.book=null;
+      else lowering={...this.book,lift:this.book.lift*(1-exit),open:this.book.open*(1-.5*exit)};
     }
     const dreamTime=Math.max(0,age-604);
     const dream=dreams[(this.offset+Math.floor(dreamTime/13))%dreams.length];
@@ -86,7 +96,7 @@ class Life {
     const butterfly=kind==='butterfly';
     const bx=74+375*u+32*Math.sin(12*u),by=113+56*Math.sin(8*u)-56*Math.sin(3*u);
     const state=sleep?'sleep':doze?'doze':yawn>.01?'yawn':kind|| (glasses?'glasses':reading?'book':look?'look':'normal');
-    return {t,age,reading,kind,u,fx,glasses,rest,doze,sleep,nod,jerk,yawn,look,wake,state,dream,bubble,dreamTime,
+    return {t,age,reading,lowering,kind,u,fx,glasses,rest,doze,sleep,nod,jerk,yawn,look,wake,state,dream,bubble,dreamTime,
       lean:this.lean,smile:bell(t,this.heardAt,1.6),interrupt:bell(t,this.interruptAt,.84),
       flash:Math.max(bell(t,this.finishAt,.89),bell(t,this.breathAt,.68)*.48)*(meeting?.48:1),
       breath:bell(t,this.breathAt,.76),drag,attention,cursor,cx:this.cursorX,cy:this.cursorY,

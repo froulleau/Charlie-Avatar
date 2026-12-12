@@ -310,10 +310,15 @@ class Avatar{
     c.save();c.translate(258+a.x+a.yaw*30,346+a.y-.27*a.lift);
     c.rotate(a.roll);c.transform((1+a.advance)*Math.cos(a.yaw*.82),a.pitch*.057,-a.yaw*.041,1+a.advance+a.pitch*.035,0,0);
     c.translate(-258,-346);
-    c.save();c.beginPath();c.rect(95,0,325,227);c.clip();c.drawImage(this.images.neutral,102,2);c.restore();
-    c.save();c.beginPath();c.rect(95,226.6,325,148);c.clip();
-    const chin=1+s.jaw*.040;
-    c.translate(0,227);c.scale(1,chin);c.translate(0,-227);c.drawImage(this.images.neutral,102,2);
+    // At rest use the entire face. When the jaw opens, overlap the two
+    // clipped regions so a tilted head never shows an antialiasing seam.
+    c.save();
+    if(s.jaw>.001){
+      c.save();c.beginPath();c.rect(95,0,325,230);c.clip();c.drawImage(this.images.neutral,102,2);c.restore();
+      c.beginPath();c.rect(95,226,325,148);c.clip();
+      c.translate(0,227);c.scale(1,1+s.jaw*.040);c.translate(0,-227);
+    }
+    c.drawImage(this.images.neutral,102,2);
     this.mouth.draw(c,s,scale*(1+a.advance));c.restore();
     const glance=Math.max(Math.abs(a.gazeX),Math.abs(a.gazeY));
     if(glance>.025){
@@ -345,6 +350,7 @@ class Avatar{
     if(scene)life.face(c,scene);
     c.restore();
     if(r)this.book.draw(c,r);
+    else if(scene?.lowering&&this.book)this.book.draw(c,scene.lowering);
     if(scene)life.foreground(c,scene);
     c.restore();
   }
