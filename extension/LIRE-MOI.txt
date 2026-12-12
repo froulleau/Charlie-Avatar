@@ -1,15 +1,15 @@
-Charlie 2.6.6 · Charlie réfléchit
+Charlie 2.6.7 · Charlie réfléchit
 Chrome et Edge sur Mac et PC
 
 INSTALLER
-1. Décompresse Charlie-2.6.6.zip et conserve le dossier sur ton ordinateur.
+1. Décompresse Charlie-2.6.7.zip et conserve le dossier sur ton ordinateur.
 2. Ouvre chrome://extensions dans Chrome ou edge://extensions dans Edge.
    Désactive les anciennes versions de Charlie. Ferme aussi l’ancienne
    fenêtre de projection.
 3. Active le mode développeur, clique sur « Charger l’extension non empaquetée »
-   et choisis le dossier Charlie-2.6.6 qui contient manifest.json.
+   et choisis le dossier Charlie-2.6.7 qui contient manifest.json.
 4. Retourne dans ChatGPT et tape @ puis sélectionne Charlie-IA Nov 2026.
-   Si tu avais masqué le portrait avec OFF, clique sur l’icône Charlie du navigateur.
+   Un nouvel appel à @Charlie fonctionne aussi quand l’icône indique OFF.
 
 QUAND CHARLIE RÉFLÉCHIT
 Quand ChatGPT travaille, de fins filets turquoise apparaissent en douceur
@@ -49,8 +49,9 @@ ON ET OFF
 Sans badge, Charlie attend ta sélection. Une pastille dans ton message suffit.
 Une fois Charlie activé, ON reste mémorisé pour cet onglet ChatGPT, y compris
 après la première réponse, un changement de conversation ou un rechargement.
-OFF coupe le portrait, la lecture et la projection. Même @Charlie ne peut
-pas le relancer dans cet onglet. Clique sur l’icône pour revenir sur ON.
+OFF coupe le portrait, la lecture et la projection. Pour revenir sur ON,
+appelle à nouveau @Charlie ou clique sur l’icône. Une mention déjà présente
+dans l’historique ne suffit pas. La projection reste fermée.
 Fermer l’onglet efface sa préférence. Le micro de ChatGPT reste indépendant.
 La fenêtre de projection reste liée à la conversation dans laquelle tu l’as ouverte.
 

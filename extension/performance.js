@@ -1,6 +1,6 @@
 (()=> {
 'use strict';
-if(globalThis.CharliePerformance266)return;
+if(globalThis.CharliePerformance267)return;
 const clamp=(v,lo=0,hi=1)=>Math.max(lo,Math.min(hi,v));
 const ease=v=>{v=clamp(v);return v*v*(3-2*v)};
 const follow=(a,b,dt,speed)=>a+(b-a)*(-Math.expm1(-speed*dt));
@@ -279,8 +279,8 @@ class Avatar{
     this.mouth=new Articulation(images.articulation,makeCanvas);
   }
   draw(a,s,r=null,f=null){
-    const reading=globalThis.CharlieReading266;
-    const thinking=globalThis.CharlieThinking266;
+    const reading=globalThis.CharlieReading267;
+    const thinking=globalThis.CharlieThinking267;
     if(r)f=null;
     if(f){
       a=thinking.pose(a,f);
@@ -388,5 +388,5 @@ class Conversation{
     return assetPromise;
   }
 
-globalThis.CharliePerformance266=Object.freeze({Avatar,Conversation,Presence,clamp,normalise,makeCanvas,binAssets});
+globalThis.CharliePerformance267=Object.freeze({Avatar,Conversation,Presence,clamp,normalise,makeCanvas,binAssets});
 })();

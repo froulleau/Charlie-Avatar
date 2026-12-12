@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  if(globalThis.CharlieThinking266) return;
+  if(globalThis.CharlieThinking267) return;
   const clamp=x=>Math.min(1,Math.max(0,x));
   const ease=x=>(x=clamp(x),x*x*(3-2*x));
   const bell=(x,start,duration)=>Math.sin(Math.PI*clamp((x-start)/duration))**2;
@@ -335,5 +335,5 @@
     glow(c,258,28,21,'82,236,237',.24+.14*f.breath);
     c.restore();
   }
-  globalThis.CharlieThinking266=Object.freeze({Thinking,signals,pose,lights,isStop});
+  globalThis.CharlieThinking267=Object.freeze({Thinking,signals,pose,lights,isStop});
 })();

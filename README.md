@@ -13,7 +13,7 @@ L’installation et les mises à jour se font manuellement. Les utilisateurs doi
 
 ## Afficher et couper Charlie
 
-Sans badge, Charlie attend une mention. La sélection de **Charlie-IA Nov 2026** à la souris ou au clavier, ou sa pastille dans votre message, active le portrait. Cliquez sur l’icône de Charlie pour passer sur **OFF**. Le portrait disparaît, la projection s’arrête et le livre reste fermé. Même après un rechargement ou une nouvelle mention de @Charlie, seul un clic sur l’icône permet de repasser sur **ON** dans cet onglet. La conversation ChatGPT et son micro gardent leurs propres commandes.
+Sans badge, Charlie attend une mention. La sélection de **Charlie-IA Nov 2026** à la souris ou au clavier, ou sa pastille dans votre message, active le portrait. Cliquez sur l’icône de Charlie pour passer sur **OFF**. Le portrait disparaît, la projection s’arrête et le livre reste fermé. Un nouvel appel à **@Charlie** remet l’icône sur **ON** et réaffiche le portrait dans cet onglet. Vous pouvez aussi cliquer sur l’icône. Une mention déjà présente dans l’historique ne réactive pas Charlie. La conversation ChatGPT et son micro gardent leurs propres commandes.
 
 ## Quand Charlie réfléchit
 

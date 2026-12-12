@@ -2,13 +2,14 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const state = new Map();
 let respond;
+const badges=new Map();
 global.chrome = {
   runtime: {
     id: 'charlie',
     onMessage: { addListener(fn) { respond = fn; } }
   },
   tabs: { onRemoved: { addListener() {} } },
-  action: { async setBadgeText() {}, async setTitle() {} },
+  action: { async setBadgeText({tabId,text}) {badges.set(tabId,text)}, async setTitle() {} },
   storage: {
     session: {
       async get(key) { return { [key]: structuredClone(state.get(key)) }; },
@@ -21,9 +22,9 @@ global.chrome = {
 const source = require('node:fs').readFileSync(require.resolve('../extension/tab-mode.js'),'utf8');
 const tabMode = require('node:vm').runInThisContext('(()=>{' + source + '\nreturn tabMode;})()');
 
-function request(id, op) {
+function request(id, op, revision) {
   const sender = { id: 'charlie', frameId: 0, url: 'https://chatgpt.com/', tab: { id } };
-  return new Promise(resolve => respond({ charlie: 'tab-mode', op }, sender, resolve));
+  return new Promise(resolve => respond({ charlie: 'tab-mode', op, revision }, sender, resolve));
 }
 
 test('ON reste dans son onglet et OFF résiste à une activation automatique', async () => {
@@ -32,8 +33,20 @@ test('ON reste dans son onglet et OFF résiste à une activation automatique', a
   assert.equal((await request(2, 'read')).mode, null);
   state.set('charlie.tab.2', { mode: false, revision: 3 });
   assert.equal((await request(2, 'auto')).mode, false);
-  assert.deepEqual(await request(2, 'enable'), { mode: false, revision: 3 });
-  assert.deepEqual(await tabMode(2, 'flip'), { mode: true, revision: 4 });
-  await Promise.all([tabMode(2,'flip'), request(2,'enable'), request(2,'auto')]);
+  assert.deepEqual(await request(2, 'enable', 3), { mode: true, revision: 4 });
+  assert.equal(badges.get(2),'ON');
+  await Promise.all([tabMode(2,'flip'), request(2,'enable',4), request(2,'auto')]);
   assert.deepEqual(await request(2,'read'), {mode:false,revision:5});
+  assert.equal(badges.get(2),'OFF');
+  assert.equal(badges.get(1),'ON');
+});
+
+test('un nouvel appel explicite réactive OFF une seule fois dans le bon onglet',async()=>{
+  state.set('charlie.tab.3',{mode:false,revision:8});
+  state.set('charlie.tab.4',{mode:false,revision:5});
+  await Promise.all([request(3,'enable',8),request(3,'enable',8),request(3,'auto')]);
+  assert.deepEqual(await request(3,'read'),{mode:true,revision:9});
+  assert.deepEqual(await request(4,'read'),{mode:false,revision:5});
+  assert.equal(badges.get(3),'ON');
+  assert.equal(badges.get(4),'OFF');
 });

@@ -1,13 +1,13 @@
 (()=>{
 'use strict';
-if(globalThis.__charlieAvatar266)return;
-globalThis.__charlieAvatar266=true;
+if(globalThis.__charlieAvatar267)return;
+globalThis.__charlieAvatar267=true;
 try{
-const {Avatar, Conversation, Presence, clamp, normalise, makeCanvas, binAssets}=globalThis.CharliePerformance266;
-const {MeetingHost,transcriptText}=globalThis.CharlieMeeting266;
-const controls=globalThis.CharlieControls266;
-const {Reader}=globalThis.CharlieReading266;
-const {Thinking,signals,isStop}=globalThis.CharlieThinking266;
+const {Avatar, Conversation, Presence, clamp, normalise, makeCanvas, binAssets}=globalThis.CharliePerformance267;
+const {MeetingHost,transcriptText}=globalThis.CharlieMeeting267;
+const controls=globalThis.CharlieControls267;
+const {Reader}=globalThis.CharlieReading267;
+const {Thinking,signals,isStop}=globalThis.CharlieThinking267;
 // Recognition uses the plugin reference and selection controls exposed by ChatGPT.
 const charliePluginId='plugin_1ae09ea9257c8191ab1a6f06124f9887';
 const charlieGptId='g-3604fa72a688a2c8c61416cd01faaf6d';
@@ -44,7 +44,7 @@ function charlieLabel(el,allowShort=false){
 const editors='#prompt-textarea,textarea,[contenteditable="true"],[contenteditable="plaintext-only"],[role="textbox"]';
 function mentionsCharlie(text){
   const value=String(text||'').normalize('NFKC').replace(/[\u200b-\u200d\ufeff]/g,'');
-  return /(?:^|[^\p{L}\p{N}_@])@charlie(?:[-_ ]ia[-_ ]nov(?:embre)?[-_ ]2026)?(?=$|[^\p{L}\p{N}_-])/iu.test(value);
+  return /(?:^|[^\p{L}\p{N}_@])@[ \t]*charlie(?:[-_ ]ia[-_ ]nov(?:embre)?[-_ ]2026)?(?=$|[^\p{L}\p{N}_-])/iu.test(value);
 }
 // ChatGPT replaces the typed @ with an inline skill name and icon.
 // Inspect only the composer or a user bubble, never prose in a reply.
@@ -54,6 +54,9 @@ function hasCharlieMention(container){
   if(container.closest(excluded+','+picker+',pre,code'))return false;
   const text=container.value??container.textContent;
   if(mentionsCharlie(text))return true;
+  for(const node of container.querySelectorAll(identities)){
+    if(!node.closest(excluded+','+picker+',pre,code')&&charlieIdentity(node))return true;
+  }
   if(!/charlie/i.test(text) && !container.querySelector('img,[data-label],[aria-label],[title]'))return false;
   for(const node of container.querySelectorAll(skillChip+',span,img')){
     if(node.closest(excluded+','+picker+',pre,code'))continue;
@@ -108,7 +111,8 @@ function pluginEvidence(main){
 function choseCharlie(target){
   const item=target?.closest?.('[role="option"],[role="menuitem"],[role="menuitemcheckbox"],[cmdk-item],[role="menuitemradio"],button,[data-plugin-id],[data-mention-id],[data-skill-id],[data-app-id],[data-testid*="mention-option" i],[data-testid*="suggestion" i]');
   if(!item||item.closest('nav,[role="navigation"],[hidden],[aria-hidden="true"]')||item.closest(conversationTurns))return false;
-  if(item.closest('aside')&&!item.closest(picker))return false;
+  if(item.closest('aside,'+editors)&&!item.closest(picker))return false;
+  if(/^(remove|retirer|supprimer|désélectionner)\b/i.test(item.getAttribute('aria-label')||''))return false;
   return charlieIdentity(item)||charlieLabel(item,true)||
     [...item.querySelectorAll(identities+',strong,span,div,img')].some(n=>charlieIdentity(n)||charlieLabel(n,true));
 }
@@ -212,7 +216,7 @@ function portraitDock(host,handle){
 
 (()=>{
   'use strict';
-  const FLAG='data-charlie-presence-v266';
+  const FLAG='data-charlie-presence-v267';
   const voiceArea = 'dialog[open],[role="dialog"],[data-speaker],[data-speaker-role],[data-testid*="transcript" i],[data-testid*="caption" i]';
   const roleTests = '[data-testid*="user-transcript" i],[data-testid*="assistant-transcript" i],[data-testid*="transcript-user" i],[data-testid*="transcript-assistant" i],[data-testid*="user-caption" i],[data-testid*="assistant-caption" i],[data-testid*="caption-user" i],[data-testid*="caption-assistant" i]';
   const roles = '[data-message-author-role],[data-author-role],[data-message-role],[data-turn="user"],[data-turn="assistant"],[data-author="user"],[data-author="assistant"],[data-role="user"],[data-role="assistant"],[data-speaker],[data-speaker-role],[data-testid^="conversation-turn-"],[data-testid="user-message"],[data-testid="assistant-message"],' + roleTests;
@@ -300,6 +304,7 @@ function portraitDock(host,handle){
   }
   const pinKey='charlie-presence-thread-v14:';
   let viewId='',mode=null,modeRevision=-1,readingMode=false,autoPending=false;
+  let offDraft=false, pendingSend=null, enabling=false;
   function acceptMode(state){
     if(!state||!Number.isInteger(state.revision)||state.revision<modeRevision)return;
     const changed=modeRevision!==state.revision||mode!==state.mode;
@@ -307,6 +312,7 @@ function portraitDock(host,handle){
     // Session preference belongs to this tab. A new tab may inherit a copy
     // of the opener's page storage, including a previous version's OFF flag.
     if(mode===false){
+      if(changed){offDraft=draftMentionsCharlie();pendingSend=null}
       // Stop before any scan, even if the body is being replaced by ChatGPT.
       document.documentElement.setAttribute('data-charlie-off','');
       if(host||meeting.active)unmount();
@@ -314,6 +320,7 @@ function portraitDock(host,handle){
       try{sessionStorage.removeItem(transferKey)}catch{}
       return;
     }
+    offDraft=false;pendingSend=null;
     document.documentElement.removeAttribute('data-charlie-off');
     if(changed)schedule();
   }
@@ -324,14 +331,15 @@ function portraitDock(host,handle){
     catch{}finally{readingMode=false}
   }
   async function enableMode(explicit){
-    if(mode!==null||(!explicit&&autoPending))return;
-    if(!explicit)autoPending=true;
-    try{acceptMode(await chrome.runtime.sendMessage({charlie:'tab-mode',op:explicit?'enable':'auto'}))}
-    catch{}finally{if(!explicit)autoPending=false}
+    if(mode===true||(explicit?enabling:mode!==null||autoPending))return;
+    if(explicit)enabling=true;else autoPending=true;
+    try{acceptMode(await chrome.runtime.sendMessage({charlie:'tab-mode',op:explicit?'enable':'auto',
+      revision:modeRevision<0?null:modeRevision}))}
+    catch{}finally{if(explicit)enabling=false;else autoPending=false}
   }
   let manualPath=null,choicePath=null,carryUntil=0;
   let explicitNavigation=false,transferPath=null;
-  const transferKey='charlie-meeting-transfer-266';
+  const transferKey='charlie-meeting-transfer-267';
   function saveMeeting(path=meeting.path){
     if (!meeting.active) return;
     try { sessionStorage.setItem(transferKey,JSON.stringify({ticket:meeting.ticket,path,fromEmpty:meeting.fromEmpty})); } catch {}
@@ -350,7 +358,15 @@ function portraitDock(host,handle){
   function remember(path){if(isThread(path))try{sessionStorage.setItem(pinKey+path,'1')}catch{}}
   function remembered(path){try{return isThread(path)&&sessionStorage.getItem(pinKey+path)==='1'}catch{return false}}
   function submitted(written=false){
-    if(mode===false)return;
+    if(mode===false){
+      if(written&&draftMentionsCharlie())invokeCharlie();
+      else if(written&&!pendingSend){
+        // Some composers expose the chosen skill only in the posted bubble.
+        // Match a new turn after this submission, never a restored history.
+        pendingSend={before:root().querySelectorAll(userBubble).length,until:time()+5,path:location.pathname};
+      }
+      return;
+    }
     activity();
     if(written && host)checkBusy(true);
     if(draftMentionsCharlie())invokeCharlie();
@@ -360,7 +376,6 @@ function portraitDock(host,handle){
     }
   }
   function invokeCharlie(){
-    if(mode===false)return;
     activity();
     enableMode(true);
     explicitNavigation=false;choicePath=location.pathname;carryUntil=time()+60;
@@ -388,7 +403,11 @@ function portraitDock(host,handle){
   document.addEventListener('input',event=>{
     const editor=event?.target?.closest?.(editors);
     if(editor&&!editor.closest(excluded))activity();
-    if(editor&&hasCharlieMention(editor))invokeCharlie();
+    if(editor){
+      const mention=hasCharlieMention(editor);
+      if(mention&&!offDraft)invokeCharlie();
+      if(mode===false)offDraft=mention;
+    }
     schedule();
   },true);
   function hasDraft(form){
@@ -459,7 +478,7 @@ function portraitDock(host,handle){
       resume().then(reply,()=>reply({retry:true}));
       return true;
     }
-    if(message?.charlie==='ready-266'){reply({ready:true});return}
+    if(message?.charlie==='ready-267'){reply({ready:true});return}
     if(message?.charlie==='apply-tab-mode'){
       acceptMode(message.state);
       if(mode===false){reply({visible:false,viewId:''});return}
@@ -598,14 +617,14 @@ function portraitDock(host,handle){
     reader=new Reader(time());
     viewId=crypto.randomUUID();
     const ticket=++revision;actor=new Presence(Math.floor(Math.random()*4294967295));dialogue=new Conversation();
-    host=document.createElement('aside');host.setAttribute('aria-label','Avatar de Charlie');host.setAttribute('data-charlie-owner','v266');
+    host=document.createElement('aside');host.setAttribute('aria-label','Avatar de Charlie');host.setAttribute('data-charlie-owner','v267');
     const shadow=host.attachShadow({mode:'closed'});
     const style=new CSSStyleSheet();style.replaceSync(css);shadow.adoptedStyleSheets=[style];
     const figure=document.createElement('figure');canvas=makeCanvas(420,420);canvas.setAttribute('aria-label','Visage animé de Charlie');
     const foot=document.createElement('figcaption'),dot=document.createElement('span'),name=document.createElement('span');
     dot.className='dot';name.textContent='Charlie';caption=document.createElement('small');caption.textContent='Chargement…';
     foot.append(dot,name,caption);figure.append(canvas,foot);shadow.append(figure);addControls(shadow);dock=portraitDock(host,figure);attach();
-    document.documentElement.setAttribute(FLAG,'');window.addEventListener('charlie-presence-v266-mouth',meter);window.dispatchEvent(new Event('charlie-presence-v266-start'));
+    document.documentElement.setAttribute(FLAG,'');window.addEventListener('charlie-presence-v267-mouth',meter);window.dispatchEvent(new Event('charlie-presence-v267-start'));
     resize=new ResizeObserver(fit);resize.observe(canvas);
     binAssets().then(images=>{
       if(ticket!==revision||!host)return;
@@ -623,8 +642,8 @@ function portraitDock(host,handle){
     playing=muted=voiceOutput=false;lastPoll=stateAt=-10;pollTicket=null;
     viewId='';release();dialogue?.close();resize?.disconnect();
     dock?.close();dock=null;canvas=renderer=dialogue=actor=caption=null;source=null;sourceAt=-10;voiceUi=false;
-    document.documentElement.removeAttribute(FLAG);window.removeEventListener('charlie-presence-v266-mouth',meter);
-    window.dispatchEvent(new Event('charlie-presence-v266-end'));
+    document.documentElement.removeAttribute(FLAG);window.removeEventListener('charlie-presence-v267-mouth',meter);
+    window.dispatchEvent(new Event('charlie-presence-v267-end'));
   }
   function root(){return document.querySelector('main,[role="main"]')||document.body}
   const inferredRoles=new WeakMap();
@@ -832,7 +851,22 @@ function portraitDock(host,handle){
     lastScanAt=time();
     clearTimeout(timer);timer=0;if(!document.body)return;
     if(modeRevision<0)loadMode();
-    if(mode===false)return;
+    if(mode===false){
+      const draft=draftMentionsCharlie();
+      if(draft&&!offDraft&&document.activeElement?.closest(editors))invokeCharlie();
+      offDraft=draft;
+      if(pendingSend){
+        const {until,before,path}=pendingSend;
+        if(time()>until||!(path===location.pathname||firstThread(path,location.pathname)))pendingSend=null;
+        else{
+          const bubbles=root().querySelectorAll(userBubble);
+          if(bubbles.length>before&&hasCharlieMention(bubbles[bubbles.length-1])){
+            pendingSend=null;invokeCharlie();
+          }
+        }
+      }
+      return;
+    }
     const path=location.pathname;
     if(path!==previousPath){
       const continuation=sameThread(previousPath,path)||(!!previousPath&&firstThread(previousPath,path));
@@ -903,7 +937,7 @@ function portraitDock(host,handle){
       if(old.parentNode===document.documentElement||old.parentNode?.matches?.('dialog[open],:fullscreen')){
         old.setAttribute('data-charlie-retired','');
         const version=old.getAttribute('data-charlie-owner');
-        if(['v18','v20','v21','v22','v23','v24','v241','v250','v260','v261','v262','v263','v264','v265'].includes(version)){
+        if(['v18','v20','v21','v22','v23','v24','v241','v250','v260','v261','v262','v263','v264','v265','v266'].includes(version)){
           document.documentElement.removeAttribute('data-charlie-presence-'+version);
           window.dispatchEvent(new Event('charlie-presence-'+version+'-end'));
         }
@@ -935,5 +969,5 @@ function portraitDock(host,handle){
   open();
 })();
 
-}catch(e){delete globalThis.__charlieAvatar266;throw e}
+}catch(e){delete globalThis.__charlieAvatar267;throw e}
 })();
