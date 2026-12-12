@@ -1,0 +1,196 @@
+'use strict';
+// Run the unmodified unpacked ZIP in a fresh profile. No real account, output
+// device, microphone permission, ChatGPT traffic or extension test backdoor.
+const {chromium}=require('playwright');
+const assert=require('node:assert/strict');
+const path=require('node:path');
+const extension=path.resolve(process.argv[2]);
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const id='plugin_1ae09ea9257c8191ab1a6f06124f9887';
+const fixture=`<!doctype html><meta charset="utf-8"><title>QA</title>
+<nav><a href="/c/qa" id="current">A</a><a href="/c/qa-other" id="other">B</a></nav>
+<main><section id="chat"></section>
+<form><div id="prompt-textarea" contenteditable="true" style="min-height:50px"></div>
+<button type="button" id="mode" data-testid="voice-mode-unmute">◌</button></form></main>`;
+const pass=message=>console.log('PASS',message);
+async function until(get,test,label,timeout=6500){
+  const limit=Date.now()+timeout;
+  let value;
+  do{
+    value=await get();
+    if(test(value))return value;
+    await wait(120);
+  }while(Date.now()<limit);
+  throw new Error(label+' '+JSON.stringify(value));
+}
+async function run(){
+  const context=await chromium.launchPersistentContext('',{
+    headless:false,viewport:{width:1360,height:840},serviceWorkers:'allow',
+    args:['--disable-extensions-except='+extension,'--load-extension='+extension,
+      '--autoplay-policy=no-user-gesture-required','--disable-background-timer-throttling',
+      '--disable-renderer-backgrounding','--disable-backgrounding-occluded-windows']
+  });
+  const errors=[];
+  context.on('weberror',e=>errors.push(String(e.error())));
+  await context.route('**/*',route=>{
+    const url=new URL(route.request().url());
+    if(url.protocol==='chrome-extension:')return route.continue();
+    if(url.origin==='https://chatgpt.com'&&route.request().isNavigationRequest())
+      return route.fulfill({contentType:'text/html; charset=utf-8',body:fixture});
+    return route.abort();
+  });
+  try{
+    const sw=context.serviceWorkers()[0]||await context.waitForEvent('serviceworker',{timeout:15000});
+    const p=context.pages()[0]||await context.newPage();
+    await p.goto('https://chatgpt.com/c/qa');
+    const tabId=await sw.evaluate(async()=> (await chrome.tabs.query({url:'https://chatgpt.com/*'}))[0].id);
+    // Exercise the toolbar's storage and messaging path without a hardware
+    // click. This cannot grant tabCapture and does not simulate that grant.
+    const flip=()=>sw.evaluate(async id=>{
+      const state=await tabMode(id,'flip');
+      await chrome.tabs.sendMessage(id,{charlie:'apply-tab-mode',state},{frameId:0});
+      return chrome.action.getBadgeText({tabId:id});
+    },tabId);
+    const inspect=(control='')=>sw.evaluate(async ({tabId,control})=>{
+      const [entry]=await chrome.scripting.executeScript({target:{tabId},args:[control],func:(control)=>{
+        const hosts=document.querySelectorAll('aside[data-charlie-owner]:not([data-charlie-retired])');
+        const root=hosts.length?chrome.dom.openOrClosedShadowRoot(hosts[0]):null;
+        const fig=root?.querySelector('figure');
+        if(control)root.querySelector('[data-control="'+control+'"]').click();
+        return {count:hosts.length,off:document.documentElement.hasAttribute('data-charlie-off'),
+          thinking:!!fig?.hasAttribute('data-thinking'),book:!!fig?.hasAttribute('data-reading'),
+          label:root?.querySelector('small')?.textContent,
+          controls:root?.querySelectorAll('[data-control]').length};
+      }});
+      return {...entry.result,badge:await chrome.action.getBadgeText({tabId})};
+    },{tabId,control});
+    const expect=(fn,name,ms)=>until(()=>inspect(),fn,name,ms);
+    const live=s=>s.count===1&&s.badge==='ON'&&s.controls===2&&!!s.label&&!/Chargement|Recharge/.test(s.label);
+    const off=s=>s.count===0&&s.badge==='OFF'&&s.off;
+    const speaking=s=>live(s)&&!s.thinking&&!s.book&&s.label==='Voix reçue';
+    const thinking=s=>live(s)&&s.thinking&&!s.book;
+    const idle=s=>live(s)&&!s.thinking&&!s.book&&!/Voix|Parole|Transcription/.test(s.label);
+    const chip=async()=>p.evaluate(id=>{
+      const edit=document.getElementById('prompt-textarea');
+      const span=document.createElement('span');
+      span.dataset.skillId=id;span.contentEditable='false';span.textContent='研究';
+      edit.replaceChildren(span);
+      edit.dispatchEvent(new InputEvent('input',{bubbles:true,inputType:'insertText'}));
+    },id);
+    const tone=volume=>p.evaluate(v=>{window.gain.gain.value=v},volume);
+    const turn=(key,role,text)=>p.evaluate(({key,role,text})=>{
+      let el=document.getElementById(key);
+      if(!el){
+        const art=document.createElement('article');
+        art.dataset.turn=role;
+        el=document.createElement('div');el.dataset.messageAuthorRole=role;el.dataset.messageId=key;
+        el.id=key;art.append(el);document.getElementById('chat').append(art);
+      }
+      el.textContent=text;
+    },{key,role,text});
+    await wait(600);
+    assert.equal((await inspect()).count,0);
+    assert.equal(await flip(),'ON');await expect(live,'ON');
+    assert.equal(await flip(),'OFF');await expect(off,'OFF');
+    await p.reload();await expect(off,'OFF persisted');
+    await chip();await expect(live,'skill ID without @');
+    await p.reload();await expect(live,'ON persisted');
+    pass('ON/OFF, reload, explicit skill without @, unique portrait');
+    const second=await context.newPage();
+    await second.goto('https://chatgpt.com/c/qa-other');
+    await wait(1000);
+    assert.equal(await second.locator('[data-charlie-owner]').count(),0);
+    await second.close();await p.bringToFront();
+    await p.evaluate(()=>{
+      document.querySelector('#other').setAttribute('aria-busy','true');
+      document.querySelector('#chat').textContent='Searching 7 websites • Listing Current and Data Directories';
+      const ctx=new AudioContext(),osc=ctx.createOscillator();
+      window.gain=ctx.createGain();gain.gain.value=0;osc.connect(gain);gain.connect(ctx.destination);
+      osc.start();window.sound=ctx;return ctx.resume();
+    });
+    await wait(1500);assert.ok(idle(await inspect()));
+    pass('other tab, other conversation spinner, decoy text and silent output');
+    for(const [index,lang,mute,k] of [[1,'fr',true,'rotate'],[2,'ar',false,'tool'],[3,'ja',true,'progress'],[4,'en',false,'busy']]){
+      await p.evaluate(({lang,mute})=>{
+        document.documentElement.lang=lang;
+        document.documentElement.dir=lang==='ar'?'rtl':'ltr';
+        document.querySelector('#mode').dataset.testid=mute?'voice-mode-unmute':'voice-mode-mute';
+      },{lang,mute});
+      await turn('u'+index,'user','Q'+index);
+      await tone(.12);await expect(speaking,'preamble '+k);
+      await p.evaluate(k=>{
+        const link=document.querySelector('#current'),b=document.createElement('span');
+        b.id='work';b.style.cssText='display:inline-block;width:18px;height:18px';link.append(b);
+        if(k==='rotate')b.animate([{transform:'rotate(0deg)'},{transform:'rotate(360deg)'}],{iterations:Infinity,duration:900});
+        if(k==='tool'){b.dataset.toolStatus='running';document.querySelector('#chat').append(b)}
+        if(k==='progress')b.setAttribute('role','progressbar');
+        if(k==='busy')b.setAttribute('aria-busy','true');
+        if(k==='tool'||k==='progress')document.body.append(document.querySelector('nav'));
+      },k);
+      await wait(900);assert.ok(speaking(await inspect()),'audio priority');
+      await tone(0);await expect(thinking,'silent work '+k);
+      await wait(1500);assert.ok(thinking(await inspect()),'sustained work');
+      await tone(.12);await expect(speaking,'voice resumes '+k);
+      await p.evaluate(()=>document.querySelector('#work').remove());
+      await turn('a'+index,'assistant','A'+index);
+      await tone(0);await expect(idle,'end '+k);
+      await wait(1050);assert.ok(idle(await inspect()),'no rebound');
+      pass('voice '+lang+' muted='+mute+' signal='+k+' speech → work → speech → idle');
+    }
+    await p.evaluate(async()=>{
+      await window.sound.close();
+      document.querySelector('#mode').dataset.testid='stop-button';
+    });
+    await expect(thinking,'text mode');
+    await p.locator('#mode').click();
+    await p.evaluate(()=>document.querySelector('#mode').dataset.testid='send-button');
+    await expect(idle,'cancel');
+    pass('voice exit, generation, cancel');
+    await p.emulateMedia({reducedMotion:'reduce'});
+    await p.setViewportSize({width:822,height:705});
+    await p.evaluate(()=>document.querySelector('#current').setAttribute('aria-busy','true'));
+    await expect(thinking,'reduced');
+    await p.evaluate(()=>document.querySelector('#current').removeAttribute('aria-busy'));
+    await expect(idle,'returned');
+    pass('reduced motion, resize, end of processing');
+    await p.emulateMedia({reducedMotion:'no-preference'});
+    await p.locator('#prompt-textarea').fill('x');
+    const start=Date.now();
+    await expect(s=>live(s)&&s.book&&!s.thinking,'book after 30s',36000);
+    assert.ok(Date.now()-start>=29000,'book too early');
+    await p.locator('#prompt-textarea').fill('xx');
+    await expect(idle,'book closed');
+    pass('real idle timer, silent book, wake on input');
+    const [pop]=await Promise.all([context.waitForEvent('page',{timeout:10000}),inspect('meeting')]);
+    await pop.waitForURL(/reunion\.html/);
+    await pop.waitForFunction(()=>document.body.dataset.view==='waiting');
+    await inspect('captions');
+    await pop.locator('#subtitles').waitFor({state:'visible',timeout:6000});
+    for(const fragment of ['Salut','Salut mon','Salut mon grand','Salut mon grand']){
+      await turn('u5','user',fragment);await wait(300);
+    }
+    await turn('a5','assistant','Bonjour à tous.');
+    await pop.waitForFunction(()=>document.querySelector('#answer').textContent.includes('Bonjour à tous.'));
+    const lines=pop.locator('#transcript .caption-line:visible p');
+    await until(()=>lines.allTextContents(),v=>v.length===2&&v[1]==='Bonjour à tous.','captions');
+    assert.deepEqual(await lines.allTextContents(),['Salut mon grand','Bonjour à tous.']);
+    assert.ok((await pop.locator('#question').textContent()).includes('Salut mon grand'));
+    await pop.locator('[data-control=captions]').click();
+    await pop.locator('#subtitles').waitFor({state:'hidden',timeout:6000});
+    pass('meeting window, no history, partial captions, reply, CC on/off');
+    await flip();await expect(off,'off during meeting');
+    await until(async()=>pop.isClosed()||pop.evaluate(()=>document.body.dataset.view==='ended').catch(()=>pop.isClosed()),Boolean,'meeting ended');
+    await p.bringToFront();await chip();await expect(live,'new choice');
+    await p.evaluate(()=>{history.pushState({},'','/c/new');document.querySelector('#chat').replaceChildren()});
+    await wait(3000);assert.ok(idle(await inspect()));
+    for(let i=0;i<5;i++){
+      await flip();await expect(off,'off '+i);
+      await flip();await expect(live,'on '+i);
+    }
+    await flip();await wait(31000);assert.ok(off(await inspect()));
+    pass('meeting ends on OFF, skill, navigation, 5 toggles, no reading on OFF');
+    assert.deepEqual(errors,[]);
+    pass('no uncaught page errors');
+  }finally{await context.close()}
+}
+run().catch(e=>{console.error(e);process.exitCode=1});

@@ -1,0 +1,28 @@
+name: Charlie | essais locaux du ZIP
+on:
+  push:
+    branches: ['qa/charlie-269']
+permissions:
+  contents: read
+jobs:
+  recette:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: python3 -m unittest discover -s tests -p 'test_*.py'
+      - run: python3 scripts/build.py
+      - name: Tester le ZIP décompressé dans Chromium
+        run: |
+          set -euo pipefail
+          version=$(jq -r .version extension/manifest.json)
+          unzip -q "dist/Charlie-$version.zip" -d "$RUNNER_TEMP/extension"
+          npm install --prefix "$RUNNER_TEMP/qa" --no-audit --no-fund --ignore-scripts playwright@1.56.1
+          "$RUNNER_TEMP/qa/node_modules/.bin/playwright" install chromium --no-shell
+          export NODE_PATH="$RUNNER_TEMP/qa/node_modules"
+          xvfb-run -a node qa/lifecycle.cjs "$RUNNER_TEMP/extension/Charlie-$version"
