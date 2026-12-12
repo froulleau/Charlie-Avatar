@@ -7,13 +7,13 @@ Extension pour ChatGPT sur Chrome et Edge, sur Mac et PC. Charlie accompagne les
 1. Dans [Releases](https://github.com/froulleau/Charlie-Avatar/releases/latest), téléchargez le fichier **Charlie-…zip** joint à la version et décompressez-le dans un dossier que vous conserverez.
 2. Fermez la fenêtre de réunion. Ouvrez `chrome://extensions` ou `edge://extensions`, puis désactivez les anciennes versions de Charlie.
 3. Activez le **mode développeur**, cliquez sur **Charger l’extension non empaquetée** et sélectionnez le dossier contenant `manifest.json`.
-4. Dans ChatGPT, choisissez **@Charlie IA Nov 2026**. Démarrez le mode vocal pour parler à Charlie.
+4. Dans ChatGPT, tapez **@** et choisissez **Charlie-IA Nov 2026**. Démarrez le mode vocal pour parler à Charlie.
 
 L’installation et les mises à jour se font manuellement. Les utilisateurs doivent avoir accès au dépôt privé pour télécharger la version.
 
 ## Afficher et couper Charlie
 
-Cliquez sur l’icône de Charlie pour passer sur **OFF**. Le portrait disparaît, la projection s’arrête et le livre reste fermé. Même après un rechargement ou une nouvelle mention de @Charlie, seul un clic sur l’icône permet de repasser sur **ON** dans cet onglet. La conversation ChatGPT et son micro gardent leurs propres commandes.
+Sans badge, Charlie attend une mention. La sélection de **Charlie-IA Nov 2026** à la souris ou au clavier, ou sa pastille dans votre message, active le portrait. Cliquez sur l’icône de Charlie pour passer sur **OFF**. Le portrait disparaît, la projection s’arrête et le livre reste fermé. Même après un rechargement ou une nouvelle mention de @Charlie, seul un clic sur l’icône permet de repasser sur **ON** dans cet onglet. La conversation ChatGPT et son micro gardent leurs propres commandes.
 
 ## Quand Charlie réfléchit
 
@@ -36,3 +36,10 @@ Les sous-titres suivent le texte disponible dans ChatGPT. En cas de coupure, lai
 Le dossier `extension/` contient uniquement les fichiers installables. Pour tester et produire le ZIP en local, exécutez `python3 scripts/build.py` avec Python 3.10+ et Node.js 22+. Le ZIP et son empreinte SHA-256 sont créés dans `dist/`. Les tests simulent les messages de ChatGPT et du navigateur. Vérifiez également dans le navigateur le mode vocal, le micro, les sous-titres, la reprise après rechargement et la fin de réunion.
 
 Pour une nouvelle version, mettez à jour `extension/manifest.json`, les libellés de version et le guide. Ajoutez les notes `releases/X.Y.Z.md` dans le même changement. Après intégration sur `main`, GitHub Actions teste et publie le ZIP sous le tag `vX.Y.Z`. Un numéro déjà publié est conservé. Un lancement manuel depuis Actions permet de reprendre une publication interrompue.
+
+
+## Préparer le Chrome Web Store
+
+Le script produit aussi un ZIP dont le nom se termine par `-Chrome-Web-Store.zip`. Son fichier `manifest.json` est à la racine. Récupérez ce ZIP dans le résultat de compilation GitHub Actions ou dans `dist/`. La diffusion du ZIP manuel sur GitHub ne soumet rien à Google.
+
+Pour un pilote interne, choisissez la visibilité privée et un groupe Google géré par Tibco. Complétez la fiche, les captures, la justification des autorisations, les déclarations de confidentialité et les instructions de test. Expliquez l’accès aux messages affichés sur chatgpt.com et au son de cet onglet pour l’animation et la projection. Utilisez uniquement des exemples fictifs dans les captures.

@@ -47,18 +47,26 @@ def main():
 
     DIST.mkdir(exist_ok=True)
     name = f"Charlie-{version}"
-    archive = DIST / f"{name}.zip"
-    with ZipFile(archive, "w") as bundle:
-        for path in files:
-            entry = ZipInfo(f"{name}/{path.relative_to(SOURCE).as_posix()}")
-            entry.external_attr = 0o100644 << 16
-            bundle.writestr(entry, path.read_bytes(), compress_type=ZIP_DEFLATED)
-    with ZipFile(archive) as bundle:
-        if bundle.testzip() or len(bundle.namelist()) != len(files):
-            raise ValueError("Invalid archive")
-    digest = hashlib.sha256(archive.read_bytes()).hexdigest()
-    archive.with_suffix(".zip.sha256").write_text(f"{digest}  {archive.name}\n", encoding="ascii")
-    print(f"{archive.name} ({len(files)} files)  {digest}")
+    for store in (False, True):
+        # The manual install has a containing directory. The store reads
+        # manifest.json at the archive root and needs no install guide.
+        archive = DIST / (f"{name}-Chrome-Web-Store.zip" if store else f"{name}.zip")
+        with ZipFile(archive, "w") as bundle:
+            for path in files:
+                relative = path.relative_to(SOURCE).as_posix()
+                if store and relative == "LIRE-MOI.txt":
+                    continue
+                entry = ZipInfo(relative if store else f"{name}/{relative}")
+                entry.external_attr = 0o100644 << 16
+                bundle.writestr(entry, path.read_bytes(), compress_type=ZIP_DEFLATED)
+        with ZipFile(archive) as bundle:
+            key = "manifest.json" if store else f"{name}/manifest.json"
+            if bundle.testzip() or json.loads(bundle.read(key)) != manifest:
+                raise RuntimeError("Invalid archive")
+            count = len(bundle.namelist())
+        digest = hashlib.sha256(archive.read_bytes()).hexdigest()
+        archive.with_suffix(".zip.sha256").write_text(f"{digest}  {archive.name}\n", encoding="ascii")
+        print(f"{archive.name} ({count} files)  {digest}")
 
 
 if __name__ == "__main__":

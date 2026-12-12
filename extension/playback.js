@@ -5,11 +5,11 @@
  */
 (()=>{
   'use strict';
-  const installed=Symbol.for('tibco.charlie.playback.v263');
+  const installed=Symbol.for('tibco.charlie.playback.v264');
   if(window[installed])return;
   window[installed]=true;
   window.dispatchEvent(new Event('charlie-presence-end'));
-  const FLAG='data-charlie-presence-v263',START='charlie-presence-v263-start',END='charlie-presence-v263-end',METER='charlie-presence-v263-mouth';
+  const FLAG='data-charlie-presence-v264',START='charlie-presence-v264-start',END='charlie-presence-v264-end',METER='charlie-presence-v264-mouth';
   let active=false,ownContext=null,timer=0,originalConnect=null,ceiling=.095,previousTime=0;
   const inputs=new Map(),restorers=[],watched=new Map();
   const cap=(v,l=0,h=1)=>Math.min(h,Math.max(l,v));

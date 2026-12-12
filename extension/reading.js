@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  if (globalThis.CharlieReading263) return;
+  if (globalThis.CharlieReading264) return;
   const delay = 30, rise = 1.15, drop = .42;
   const clamp = x => Math.min(1, Math.max(0, x));
   const ease = x => (x=clamp(x), x*x*(3-2*x));
@@ -308,5 +308,5 @@
       c.restore();
     }
   }
-  globalThis.CharlieReading263=Object.freeze({Reader,Book,eyes,pose});
+  globalThis.CharlieReading264=Object.freeze({Reader,Book,eyes,pose});
 })();
