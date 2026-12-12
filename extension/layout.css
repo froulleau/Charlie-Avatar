@@ -1,0 +1,33 @@
+/* Give the app its own narrower containing block, including its fixed composer. */
+html[data-charlie-presence-v241][data-charlie-side] body:not(:fullscreen) {
+  box-sizing:border-box!important;
+  width:calc(100% - var(--charlie-rail))!important;
+  max-width:calc(100% - var(--charlie-rail))!important;
+  min-width:0!important;
+  min-height:100dvh;
+  transform:translateX(0)!important;
+  overflow-x:clip!important;
+}
+html[data-charlie-presence-v241][data-charlie-side="left"] body:not(:fullscreen) {
+  margin-left:var(--charlie-rail)!important;
+  margin-right:0!important;
+}
+html[data-charlie-presence-v241][data-charlie-side="right"] body:not(:fullscreen) {
+  margin-left:0!important;
+  margin-right:var(--charlie-rail)!important;
+}
+html[data-charlie-presence-v241][data-charlie-side] body :is(.w-screen,.w-dvw) {
+  max-width:100%!important;
+}
+html[data-charlie-side="left"] [data-charlie-stage],
+html[data-charlie-side="left"] body:fullscreen {
+  box-sizing:border-box!important;
+  padding-left:var(--charlie-rail)!important;
+}
+html[data-charlie-side="right"] [data-charlie-stage],
+html[data-charlie-side="right"] body:fullscreen {
+  box-sizing:border-box!important;
+  padding-right:var(--charlie-rail)!important;
+}
+
+aside[data-charlie-retired]{display:none!important}

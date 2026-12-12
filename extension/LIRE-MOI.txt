@@ -1,0 +1,54 @@
+Charlie 2.4.1 · Réunion vocale et sous-titres
+Chrome et Edge sur Mac et PC
+
+INSTALLER
+1. Décompresse Charlie-2.4.1.zip et conserve le dossier sur ton ordinateur.
+2. Ouvre chrome://extensions dans Chrome ou edge://extensions dans Edge.
+   Désactive les anciennes versions de Charlie. Ferme aussi l’ancienne
+   fenêtre de projection.
+3. Active le mode développeur, clique sur « Charger l’extension non empaquetée »
+   et choisis le dossier Charlie-2.4.1 qui contient manifest.json.
+4. Retourne dans ChatGPT et sélectionne @Charlie IA Nov 2026 dans ta conversation.
+   Si tu avais masqué le portrait avec OFF, clique sur l’icône Charlie du navigateur.
+
+LES TROIS ICÔNES DU PORTRAIT
+Écran de projection — Ouvre le mode réunion. Un deuxième clic termine la projection.
+Micro — En mode vocal, clique pour couper ton micro. Le micro barré indique que
+Charlie ne t’entend plus. Clique à nouveau pour réactiver le micro. Tu continues
+d’entendre Charlie dans les deux cas. Ce bouton suit aussi le réglage de ChatGPT.
+CC — Pendant la projection, affiche ou masque le fil de la réunion. Tu retrouves
+la même commande CC dans la fenêtre projetée, à côté du bouton plein écran.
+Un point d’interrogation sur le micro indique que son état est inconnu.
+Survole une icône pour lire son infobulle. Au clavier, utilise Tab puis Entrée ou Espace.
+
+ON ET OFF
+Une fois Charlie activé, ON reste mémorisé pour cet onglet ChatGPT, y compris
+après la première réponse, un changement de conversation ou un rechargement.
+Clique sur l’icône du navigateur pour le masquer. Une nouvelle invocation de
+@Charlie peut le réafficher. Fermer l’onglet efface sa préférence.
+La fenêtre de projection reste liée à la conversation dans laquelle tu l’as ouverte.
+
+PENDANT LA RÉUNION
+1. Clique sur l’écran de projection au-dessus du portrait. Déplace la fenêtre
+   « Charlie en réunion » sur ton deuxième écran ou partage cette fenêtre en visio.
+2. Dans ChatGPT, démarre le mode vocal habituel, puis pose une nouvelle question.
+   Tu peux aussi l’écrire. Les questions, les chiffres et les sources apparaissent
+   dans la projection à mesure que le texte arrive dans ChatGPT.
+3. Les sous-titres commencent masqués. Clique sur CC pour voir les répliques
+   « Vous » et « Charlie » depuis l’ouverture de cette réunion. Tu peux remonter
+   le fil. Reviens en bas pour suivre les nouveaux échanges. Un deuxième clic
+   masque le fil et rend l’espace aux éléments clés. Pendant que tu parles, les mots
+   complètent la même ligne « Vous ». Le texte de la réponse apparaît sous « Charlie »
+   dès que ChatGPT le rend disponible.
+4. Pour conclure, demande « Charlie, résume les décisions prises, les points ouverts,
+   les responsables et les échéances convenues. » La fenêtre affiche un relevé à valider.
+5. Pour terminer, reclique sur l’écran de projection ou ferme la fenêtre.
+   Le fil temporaire des sous-titres est effacé à la fin de chaque projection.
+
+La commande du micro est disponible quand ChatGPT présente son contrôle de micro vocal.
+Si ChatGPT transcrit un passage après la prise de parole, les sous-titres arrivent
+au même moment. La conversation d’origine reste disponible dans ChatGPT.
+
+Si la fenêtre affiche « Reconnexion à ChatGPT… », laisse-la ouverte. Elle garde
+le dernier échange à l’écran et reprend la projection dans la même conversation.
+Fermer la fenêtre de réunion ou passer à une autre conversation termine la projection.

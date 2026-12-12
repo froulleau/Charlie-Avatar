@@ -1,0 +1,66 @@
+{
+  "manifest_version": 3,
+  "name": "Charlie · Présence",
+  "description": "Charlie anime les réponses de ChatGPT et les présente dans une fenêtre de réunion sur ordinateur.",
+  "version": "2.4.1",
+  "minimum_chrome_version": "116",
+  "icons": {
+    "16": "assets/icone-16.png",
+    "48": "assets/icone-48.png",
+    "128": "assets/icone-128.png"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://chatgpt.com/*"
+      ],
+      "js": [
+        "playback.js"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": [
+        "https://chatgpt.com/*"
+      ],
+      "js": [
+        "performance.js",
+        "meeting-format.js",
+        "meeting-host.js",
+        "controls.js",
+        "avatar.js"
+      ],
+      "css": [
+        "layout.css"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "assets/*.webp"
+      ],
+      "matches": [
+        "https://chatgpt.com/*"
+      ]
+    }
+  ],
+  "permissions": [
+    "activeTab",
+    "tabCapture",
+    "offscreen",
+    "scripting",
+    "storage"
+  ],
+  "action": {
+    "default_title": "Afficher ou masquer Charlie"
+  },
+  "background": {
+    "service_worker": "capture-worker.js"
+  },
+  "host_permissions": [
+    "https://chatgpt.com/*"
+  ]
+}

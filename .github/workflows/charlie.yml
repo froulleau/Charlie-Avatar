@@ -1,0 +1,67 @@
+name: Charlie
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: python3 scripts/build.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: charlie-zip
+          path: dist/Charlie-*
+          if-no-files-found: error
+
+  release:
+    needs: test
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: charlie-publish
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: charlie-zip
+          path: dist
+      - name: Publier la version avec ses notes et son ZIP
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          version=$(jq -r .version extension/manifest.json)
+          notes="releases/$version.md"
+          if [[ ! -s "$notes" ]]; then
+            echo "Notes de version absentes, publication en attente."
+            exit 0
+          fi
+          tag="v$version"
+          if gh release view "$tag" --json isDraft --jq '.isDraft' > draft; then
+            if [[ $(cat draft) == false ]]; then
+              echo "Version $tag déjà publiée."
+              exit 0
+            fi
+            echo "Un brouillon existe pour $tag. Vérifiez-le avant publication."
+            exit 1
+          fi
+          (cd dist && sha256sum --check "Charlie-$version.zip.sha256")
+          gh release create "$tag" "dist/Charlie-$version.zip" "dist/Charlie-$version.zip.sha256" \
+            --target "$GITHUB_SHA" --title "Charlie $version" --notes-file "$notes"

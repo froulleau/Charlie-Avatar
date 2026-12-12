@@ -1,0 +1,35 @@
+// The toolbar and all successive ChatGPT documents in one tab share a single
+// preference. Session storage in the extension survives worker suspension.
+const tabModeJobs = new Map();
+function tabMode(id, operation) {
+  const key = 'charlie.tab.' + id;
+  const previous = tabModeJobs.get(id) || Promise.resolve();
+  const job = previous.catch(() => {}).then(async () => {
+    if (operation === 'forget') { await chrome.storage.session.remove(key); return; }
+    const saved = (await chrome.storage.session.get(key))[key];
+    const state = saved || {mode:null, revision:0};
+    let next = state.mode;
+    if (operation === 'flip') next = !state.mode;
+    if (operation === 'enable' || (operation === 'auto' && state.mode === null)) next = true;
+    if (state.mode !== next) {
+      state.mode = next;
+      state.revision++;
+      await chrome.storage.session.set({[key]:state});
+    }
+    await Promise.all([
+      chrome.action.setBadgeText({tabId:id,text:state.mode ? 'ON' : 'OFF'}),
+      chrome.action.setTitle({tabId:id,title:state.mode ? 'Charlie 2.4.1 · ON dans cet onglet' : state.mode === false ? 'Charlie 2.4.1 · OFF par clic sur l’icône' : 'Charlie 2.4.1 · en attente de @Charlie ou d’un clic'})
+    ]).catch(() => {});
+    return state;
+  }).finally(() => { if(tabModeJobs.get(id) === job)tabModeJobs.delete(id); });
+  tabModeJobs.set(id,job);
+  return job;
+}
+chrome.tabs.onRemoved.addListener(id => { tabMode(id,'forget').catch(() => {}); });
+chrome.runtime.onMessage.addListener((message,sender,reply) => {
+  if(message?.charlie !== 'tab-mode' || !['read','auto','enable'].includes(message.op) ||
+     sender.id !== chrome.runtime.id || sender.frameId !== 0 ||
+     !sender.url?.startsWith('https://chatgpt.com/') || !Number.isInteger(sender.tab?.id)) return;
+  tabMode(sender.tab.id,message.op).then(reply,() => reply(null));
+  return true;
+});

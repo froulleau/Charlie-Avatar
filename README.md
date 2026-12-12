@@ -1,2 +1,24 @@
-# Charlie-Avatar
-Charlie · Extension pour Chrome et Edge qui anime les réponses vocales de ChatGPT et les affiche en réunion avec des sous-titres.
+# Charlie · Avatar de réunion
+
+Extension pour ChatGPT sur Chrome et Edge, sur Mac et PC. Charlie accompagne les réponses vocales d’un portrait animé. La fenêtre de réunion affiche les questions, les réponses et le fil facultatif des sous-titres.
+
+## Installer la dernière version
+
+1. Dans [Releases](https://github.com/froulleau/Charlie-Avatar/releases/latest), téléchargez le fichier **Charlie-…zip** joint à la version et décompressez-le dans un dossier que vous conserverez.
+2. Fermez la fenêtre de réunion. Ouvrez `chrome://extensions` ou `edge://extensions`, puis désactivez les anciennes versions de Charlie.
+3. Activez le **mode développeur**, cliquez sur **Charger l’extension non empaquetée** et sélectionnez le dossier contenant `manifest.json`.
+4. Dans ChatGPT, choisissez **@Charlie IA Nov 2026**. Démarrez le mode vocal pour parler à Charlie.
+
+L’installation et les mises à jour se font manuellement. Les utilisateurs doivent avoir accès au dépôt privé pour télécharger la version.
+
+## Utiliser le mode réunion
+
+Faites glisser le portrait pour le déplacer. Son icône dans la barre du navigateur affiche ou masque Charlie dans l’onglet. Sur le portrait, l’écran ouvre la projection, le micro coupe ou réactive votre micro dans ChatGPT et **CC** affiche ou masque la transcription.
+
+Les sous-titres suivent le texte disponible dans ChatGPT. En cas de coupure, laissez la fenêtre ouverte pour qu’elle se reconnecte. Un changement de conversation met fin à la projection. [Consulter le guide détaillé](extension/LIRE-MOI.txt).
+
+## Tester et publier
+
+Le dossier `extension/` contient uniquement les fichiers installables. Pour tester et produire le ZIP en local, exécutez `python3 scripts/build.py` avec Python 3.10+ et Node.js 22+. Le ZIP et son empreinte SHA-256 sont créés dans `dist/`. Les tests simulent les messages de ChatGPT et du navigateur. Vérifiez également dans le navigateur le mode vocal, le micro, les sous-titres, la reprise après rechargement et la fin de réunion.
+
+Pour une nouvelle version, mettez à jour `extension/manifest.json`, les libellés de version et le guide. Ajoutez les notes `releases/X.Y.Z.md` dans le même changement. Après intégration sur `main`, GitHub Actions teste et publie le ZIP sous le tag `vX.Y.Z`. Un numéro déjà publié est conservé. Un lancement manuel depuis Actions permet de reprendre une publication interrompue.
