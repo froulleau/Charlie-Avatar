@@ -27,6 +27,16 @@ Quand Charlie parle, l’animation des lèvres prend la priorité sur la réflex
 
 La réflexion s’arrête quand la réponse est terminée ou quand le bouton d’arrêt laisse de nouveau la place à l’envoi ou au mode vocal. Les indicateurs des anciens messages sont ignorés. Si le texte reste le seul indice disponible, Charlie attend 2,5 secondes de stabilité. Il reprend si la réponse continue.
 
+## Nouveautés de Charlie 2.9.1
+
+[Télécharger Charlie-2.9.1.zip](https://github.com/froulleau/Charlie-Avatar/releases/download/v2.9.1/Charlie-2.9.1.zip)
+
+Charlie compare le retour de la saisie et les commandes de la réponse en cours avec l’état des outils. Si un ancien indicateur persiste, il vérifie pendant 360 ms que la réponse reste stable. Une nouvelle étape de travail peut relancer la réflexion. Quand tous les indices manquent pendant un long calcul, le délai de précaution entre étapes reste de 24 secondes.
+
+Pour la lecture au haut-parleur, le portrait et la réunion suivent les événements du lecteur lorsqu’ils sont accessibles. Les mesures audio réelles pilotent les lèvres. Si la page ne laisse voir que le témoin de son de l’onglet, un décalage reste possible.
+
+Le regard marque de courts temps de fixation et revient après la réponse. Les épaules suivent la respiration. Le livre conserve la dernière page vue pendant le sommeil. Les préférences de réduction des animations restent prioritaires.
+
 ## Nouveautés de Charlie 2.9.0
 
 [Télécharger Charlie-2.9.0.zip](https://github.com/froulleau/Charlie-Avatar/releases/download/v2.9.0/Charlie-2.9.0.zip)

@@ -1,14 +1,14 @@
 (()=>{
 'use strict';
-if(globalThis.__charlieAvatar290)return;
-globalThis.__charlieAvatar290=true;
+if(globalThis.__charlieAvatar291)return;
+globalThis.__charlieAvatar291=true;
 try{
-const {Avatar, Conversation, TabPlayback, Presence, clamp, normalise, makeCanvas, binAssets}=globalThis.CharliePerformance290;
-const {MeetingHost,transcriptText}=globalThis.CharlieMeeting290;
-const controls=globalThis.CharlieControls290;
-const {Reader}=globalThis.CharlieReading290;
-const {Life}=globalThis.CharlieLife290;
-const {Thinking,signals,isStop}=globalThis.CharlieThinking290;
+const {Avatar, Conversation, TabPlayback, Presence, clamp, normalise, makeCanvas, binAssets}=globalThis.CharliePerformance291;
+const {MeetingHost,transcriptText}=globalThis.CharlieMeeting291;
+const controls=globalThis.CharlieControls291;
+const {Reader}=globalThis.CharlieReading291;
+const {Life}=globalThis.CharlieLife291;
+const {Thinking,signals,isStop}=globalThis.CharlieThinking291;
 // Recognition uses the plugin reference and selection controls exposed by ChatGPT.
 const charliePluginId='plugin_1ae09ea9257c8191ab1a6f06124f9887';
 const charlieGptId='g-3604fa72a688a2c8c61416cd01faaf6d';
@@ -224,7 +224,7 @@ function portraitDock(host,handle,onMove,onShift){
 
 (()=>{
   'use strict';
-  const FLAG='data-charlie-presence-v290';
+  const FLAG='data-charlie-presence-v291';
   const voiceArea = 'dialog[open],[role="dialog"],[data-speaker],[data-speaker-role],[data-testid*="transcript" i],[data-testid*="caption" i]';
   const roleTests = '[data-testid*="user-transcript" i],[data-testid*="assistant-transcript" i],[data-testid*="transcript-user" i],[data-testid*="transcript-assistant" i],[data-testid*="user-caption" i],[data-testid*="assistant-caption" i],[data-testid*="caption-user" i],[data-testid*="caption-assistant" i]';
   const roles = '[data-message-author-role],[data-author-role],[data-message-role],[data-turn="user"],[data-turn="assistant"],[data-author="user"],[data-author="assistant"],[data-role="user"],[data-role="assistant"],[data-speaker],[data-speaker-role],[data-testid^="conversation-turn-"],[data-testid="user-message"],[data-testid="assistant-message"],' + roleTests;
@@ -280,11 +280,21 @@ function portraitDock(host,handle,onMove,onShift){
     // Visual inference is reserved for captions. Only attributed messages can
     // change the thinking state when the UI exposes no explicit work signal.
     const t=time(),state=signals(document,answer?.attributedRole?answer:null);
+    if(state.voiceProcessing&&!thinking.voiceProcessing)life?.behavior.prepare(t);
+    const spoke=voiceOutput;
     voiceOutput=state.output&&!state.listening;
+    if(spoke&&!voiceOutput&&!playback.media){
+      // Drop the caption estimate at the end of the voice turn. If real
+      // samples are still arriving, their last syllables keep priority.
+      playback.transport(false);playing=false;
+      dialogue?.endCaption();
+      if(t-Math.max(sourceAt,directAt)>.15)endPlayback();
+    }
     if(state.listening&&!thinking.userSpeaking)dialogue?.close();
     if(state.toolActive&&!toolActive)dialogue?.endCaption();
     toolActive=state.toolActive;
     thinking.observe(t,{...state,question,reply,cancel,voice:voiceUi||state.voiceProcessing||state.listening||voiceOutput});
+    if(state.listening||(!voiceUi&&!state.voiceProcessing&&!voiceOutput&&state.ready&&state.complete))dialogue?.endCaption();
     const active=state.listening||thinking.active;
     if(active||busy)activity(t);
     busy=active;
@@ -313,8 +323,18 @@ function portraitDock(host,handle,onMove,onShift){
     if(!host||typeof event.detail!=='string'||event.detail.length>500)return;
     try{
       const data=JSON.parse(event.detail);
+      if(typeof data.media==='boolean'){
+        playback.transport(data.media);
+        playing=false;
+        if(!data.media)endPlayback();
+        else activity(time());
+        return;
+      }
       for(const k of ['level','round','spread','formant','hiss'])if(!Number.isFinite(data[k])||data[k]<0||data[k]>1)return;
       source=data;sourceAt=time();playback.sample(sourceAt,data.level);
+      if(data.drained&&!playback.media&&!voiceUi&&!(direct?.level>.033&&sourceAt-directAt<.11)){
+        playback.transport(false);endPlayback();return;
+      }
       if(data.level>.035)audible(sourceAt);
       if(!direct||sourceAt-directAt>.5)meeting.audio(data,sourceAt);
     }catch{}
@@ -356,7 +376,7 @@ function portraitDock(host,handle,onMove,onShift){
   }
   let manualPath=null,choicePath=null,carryUntil=0;
   let explicitNavigation=false,transferPath=null;
-  const transferKey='charlie-meeting-transfer-290';
+  const transferKey='charlie-meeting-transfer-291';
   function saveMeeting(path=meeting.path){
     if (!meeting.active) return;
     try { sessionStorage.setItem(transferKey,JSON.stringify({ticket:meeting.ticket,path,fromEmpty:meeting.fromEmpty})); } catch {}
@@ -404,6 +424,9 @@ function portraitDock(host,handle,onMove,onShift){
   document.addEventListener('pointerdown',event=>picked(event.target),true);
   document.addEventListener('click',event=>{
     const target=event.target;
+    if(host&&target.closest?.('[data-testid="read-aloud-turn-action-button"],[data-testid="read-aloud-button"]')){
+      life?.behavior.prepare(time());
+    }
     if(host&&isStop(target)){checkBusy(false,false,true);return}
     const anchor=target.closest?.('a[href]');
     if(anchor && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey && anchor.target!=='_blank'){
@@ -458,7 +481,10 @@ function portraitDock(host,handle,onMove,onShift){
         if(link!==port)return;
         if(m.type==='ready'){clearTimeout(timeout);linked=true;resolve(true)}
         if(m.type==='sample'){direct=m;directAt=time();playback.sample(directAt,m.level);issue=false;if(m.level>.035)audible(directAt);meeting.audio(m,directAt)}
-        if(m.type==='ended'){direct=null;directAt=-10;issue=true}
+        if(m.type==='ended'){
+          direct=null;directAt=-10;issue=true;
+          if(!playback.media&&time()-sourceAt>.15){playback.transport(false);endPlayback()}
+        }
       });
       port.onDisconnect.addListener(()=>{
         void chrome.runtime.lastError;
@@ -495,7 +521,7 @@ function portraitDock(host,handle,onMove,onShift){
       resume().then(reply,()=>reply({retry:true}));
       return true;
     }
-    if(message?.charlie==='ready-290'){reply({ready:true});return}
+    if(message?.charlie==='ready-291'){reply({ready:true});return}
     if(message?.charlie==='apply-tab-mode'){
       acceptMode(message.state);
       if(mode===false){reply({visible:false,viewId:''});return}
@@ -522,8 +548,13 @@ function portraitDock(host,handle,onMove,onShift){
   }
   let playback=new TabPlayback();
   let playing=false,muted=false,lastPoll=-10,pollTicket=null,stateAt=-10;
+  function endPlayback(){
+    source=direct=null;sourceAt=directAt=-10;playing=false;
+    dialogue?.endPlayback();
+    meeting.send({kind:'playback-end'});
+  }
   function refreshPlayback(t){
-    if(t-lastPoll<(voiceUi||thinking.active ? .18 : .45)||pollTicket!==null)return;
+    if(t-lastPoll<(voiceUi||thinking.active||playing||playback.media ? .12 : .30)||pollTicket!==null)return;
     const ticket=revision;pollTicket=ticket;lastPoll=t;
     chrome.runtime.sendMessage({charlie:'playback-state'}).then(state=>{
       if(revision!==ticket||!state)return;
@@ -538,21 +569,21 @@ function portraitDock(host,handle,onMove,onShift){
     if(t-lastUi>.75){voiceUi=voiceVisible();lastUi=t;checkBusy()}
     else if((thinking.active&&t>=thinking.hold)||t>=thinking.retryAt)checkBusy();
     refreshPlayback(t);
-    const native=direct&&t-directAt<.50;
-    const pageAudio=t-sourceAt<.35?source:null;
+    const native=direct&&t-directAt<.115;
+    const pageAudio=t-sourceAt<(source?.remote ? .15 : .105)?source:null;
     const audio=native&&!(direct.level<=.033&&pageAudio?.level>.033)?direct:pageAudio;
     const fresh=t-stateAt<1.6;
     const silentTab=fresh&&muted;
     const allowFallback=!silentTab&&!thinking.userSpeaking;
     const speech=dialogue.frame(t,dt,silentTab?null:audio,
-      allowFallback&&voiceUi&&!toolActive,allowFallback&&(voiceOutput||(fresh&&playing)));
+      allowFallback&&voiceUi&&!toolActive,allowFallback&&(voiceOutput||playback.estimate(fresh&&playing)));
     const pose=actor.frame(t,speech.level,speech.speaking,reduced.matches);
     if(speech.speaking)audible(t);
     else if(busy)activity(t);
     if(meeting.active)reader.active(t);
     const idle=Math.max(0,t-reader.last);
     const showBook=idle<298||reduced.matches;
-    if(!showBook)reader.displayed=false;
+    if(!showBook)reader.putAway();
     const scene=life.frame(t,{success:thinking.success,idle,reading:showBook?reader.frame(t,reduced.matches):null,
       reduced:reduced.matches,meeting:meeting.active,listen:thinking.userSpeaking,
       side:dock.inward,room:dock.room,talking:speech.speaking,busy:thinking.active});
@@ -617,7 +648,7 @@ function portraitDock(host,handle,onMove,onShift){
       refreshPlayback(t);
       if(timer || t-lastScanAt>3)scan();
       checkBusy();
-      const output=!thinking.userSpeaking&&(voiceOutput||(t-stateAt<2&&playing));
+      const output=!thinking.userSpeaking&&(voiceOutput||playback.estimate(t-stateAt<2&&playing));
       const silenced=t-stateAt<2&&muted;
       if(document.hidden&&output&&!silenced)audible(t);
       meeting.send({kind:'state',listening:thinking.userSpeaking,voice:voiceUi&&!thinking.userSpeaking&&!toolActive,
@@ -652,7 +683,7 @@ function portraitDock(host,handle,onMove,onShift){
     reader=new Reader(time());life=new Life();
     viewId=crypto.randomUUID();
     const ticket=++revision;actor=new Presence(Math.floor(Math.random()*4294967295));dialogue=new Conversation();
-    host=document.createElement('aside');host.setAttribute('aria-label','Avatar de Charlie');host.setAttribute('data-charlie-owner','v290');
+    host=document.createElement('aside');host.setAttribute('aria-label','Avatar de Charlie');host.setAttribute('data-charlie-owner','v291');
     const shadow=host.attachShadow({mode:'closed'});
     const style=new CSSStyleSheet();style.replaceSync(css);shadow.adoptedStyleSheets=[style];
     const figure=document.createElement('figure');canvas=makeCanvas(420,420);canvas.setAttribute('aria-label','Visage animé de Charlie');
@@ -668,7 +699,7 @@ function portraitDock(host,handle,onMove,onShift){
       if(b.width&&b.height)life.pointer(time(),clamp(2*(e.clientX-b.left)/b.width-1,-1,1),
         clamp(2*(e.clientY-b.top)/b.height-.8,-1,1));
     },{passive:true});
-    document.documentElement.setAttribute(FLAG,'');window.addEventListener('charlie-presence-v290-mouth',meter);window.dispatchEvent(new Event('charlie-presence-v290-start'));
+    document.documentElement.setAttribute(FLAG,'');window.addEventListener('charlie-presence-v291-mouth',meter);window.dispatchEvent(new Event('charlie-presence-v291-start'));
     resize=new ResizeObserver(fit);resize.observe(canvas);
     binAssets().then(images=>{
       if(ticket!==revision||!host)return;
@@ -686,8 +717,8 @@ function portraitDock(host,handle,onMove,onShift){
     playback=new TabPlayback();playing=muted=voiceOutput=toolActive=false;lastPoll=stateAt=-10;pollTicket=null;
     viewId='';release();dialogue?.close();resize?.disconnect();
     dock?.close();dock=null;canvas=renderer=dialogue=actor=caption=null;source=null;sourceAt=-10;voiceUi=false;
-    document.documentElement.removeAttribute(FLAG);window.removeEventListener('charlie-presence-v290-mouth',meter);
-    window.dispatchEvent(new Event('charlie-presence-v290-end'));
+    document.documentElement.removeAttribute(FLAG);window.removeEventListener('charlie-presence-v291-mouth',meter);
+    window.dispatchEvent(new Event('charlie-presence-v291-end'));
   }
   function root(){return document.querySelector('main,[role="main"]')||document.body}
   const inferredRoles=new WeakMap();
@@ -986,7 +1017,7 @@ function portraitDock(host,handle,onMove,onShift){
       if(old.parentNode===document.documentElement||old.parentNode?.matches?.('dialog[open],:fullscreen')){
         old.setAttribute('data-charlie-retired','');
         const version=old.getAttribute('data-charlie-owner');
-        if(['v18','v20','v21','v22','v23','v24','v241','v250','v260','v261','v262','v263','v264','v265','v266','v267','v268','v269','v2610','v2611','v270','v280'].includes(version)){
+        if(['v18','v20','v21','v22','v23','v24','v241','v250','v260','v261','v262','v263','v264','v265','v266','v267','v268','v269','v2610','v2611','v270','v280','v290'].includes(version)){
           document.documentElement.removeAttribute('data-charlie-presence-'+version);
           window.dispatchEvent(new Event('charlie-presence-'+version+'-end'));
         }
@@ -1018,5 +1049,5 @@ function portraitDock(host,handle,onMove,onShift){
   open();
 })();
 
-}catch(e){delete globalThis.__charlieAvatar290;throw e}
+}catch(e){delete globalThis.__charlieAvatar291;throw e}
 })();

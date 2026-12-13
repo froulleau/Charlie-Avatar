@@ -5,11 +5,11 @@
  */
 (()=>{
   'use strict';
-  const installed=Symbol.for('tibco.charlie.playback.v290');
+  const installed=Symbol.for('tibco.charlie.playback.v291');
   if(window[installed])return;
   window[installed]=true;
   window.dispatchEvent(new Event('charlie-presence-end'));
-  const FLAG='data-charlie-presence-v290',START='charlie-presence-v290-start',END='charlie-presence-v290-end',METER='charlie-presence-v290-mouth';
+  const FLAG='data-charlie-presence-v291',START='charlie-presence-v291-start',END='charlie-presence-v291-end',METER='charlie-presence-v291-mouth';
   let active=false,ownContext=null,timer=0,originalConnect=null,ceiling=.095,previousTime=0;
   const inputs=new Map(),restorers=[],watched=new Map();
   const cap=(v,l=0,h=1)=>Math.min(h,Math.max(l,v));
@@ -30,7 +30,7 @@
   }
   // Some receivers have no usable RTP audioLevel extension. Measure only
   // inbound audio energy between two reports, never a microphone or sender.
-  let levels=new WeakMap();
+  let levels=new WeakMap(),measured=false;
   function receivedEnergy(receiver,now){
     if(typeof receiver.getStats!=='function')return 0;
     let state=levels.get(receiver);
@@ -118,11 +118,39 @@
       });
     }catch{}
   }
+  // A read-aloud player can be detached or disallow captureStream().
+  // Track its transport independently of the analyser, never change playback.
+  const playingMedia=new Set();
+  function transport(el,playing){
+    const was=playingMedia.size>0;
+    if(playing)playingMedia.add(el);else playingMedia.delete(el);
+    if(active && was!==(playingMedia.size>0)){
+      window.dispatchEvent(new CustomEvent(METER,{detail:JSON.stringify({media:!was})}));
+    }
+  }
   function watch(el){
     if(!active||!(el instanceof HTMLMediaElement))return;
+    if(el.tagName==='VIDEO'&&!el.closest('[data-message-author-role="assistant"]'))return;
     if(!watched.has(el)){
-      if(watched.size>=12){const [old,listener]=watched.entries().next().value;old.removeEventListener('playing',listener);watched.delete(old)}
-      const onplay=()=>inspect(el);el.addEventListener('playing',onplay);watched.set(el,onplay);
+      if(watched.size>=12){
+        const old=[...watched.keys()].find(item=>!playingMedia.has(item))||watched.keys().next().value;
+        watched.get(old)();watched.delete(old);
+      }
+      const update=e=>{
+        const stopped=el.paused||el.ended||el.muted||el.volume===0||
+          ['pause','ended','waiting','emptied','error','seeking'].includes(e?.type);
+        if(stopped){remove(el);transport(el,false);return}
+        inspect(el);
+        // Live calls have their own remote track and speech state.
+        if(!(el.srcObject instanceof MediaStream)&&el.readyState>=2)transport(el,true);
+      };
+      const events=['playing','pause','ended','waiting','emptied','error','seeking','volumechange'];
+      for(const type of events)el.addEventListener(type,update);
+      watched.set(el,()=>{
+        for(const type of events)el.removeEventListener(type,update);
+        remove(el);transport(el,false);
+      });
+      if(!el.paused&&el.readyState>=3)update();
     }
     inspect(el);
   }
@@ -157,7 +185,15 @@
         return;
       }
     }
-    if(!best)return;
+    if(!best){
+      // A detached Web Audio source can end between two analyser ticks.
+      if(measured){
+        measured=false;
+        window.dispatchEvent(new CustomEvent(METER,{detail:JSON.stringify({level:0,round:0,spread:0,formant:0,hiss:0,drained:true})}));
+      }
+      return;
+    }
+    measured=true;
     best.analyser.getFloatFrequencyData(best.db);
     let bass=0,open=0,bright=0,high=0;
     const bin=best.node.context.sampleRate/best.analyser.fftSize;
@@ -210,11 +246,11 @@
     document.querySelectorAll('audio,video').forEach(watch);timer=setInterval(sample,24);
   }
   function end(){
-    active=false;levels=new WeakMap();clearInterval(timer);
+    active=false;measured=false;levels=new WeakMap();clearInterval(timer);
     document.removeEventListener('playing',pagePlaying,true);window.removeEventListener('pointerdown',resume,true);window.removeEventListener('keydown',resume,true);
     while(restorers.length)restorers.pop()();
     for(const key of [...inputs.keys()])remove(key);
-    for(const [el,fn] of watched)el.removeEventListener('playing',fn);watched.clear();
+    for(const dispose of watched.values())dispose();watched.clear();playingMedia.clear();
     if(ownContext)ownContext.close().catch(()=>{});ownContext=null;
   }
   window.addEventListener(START,start);window.addEventListener(END,end);

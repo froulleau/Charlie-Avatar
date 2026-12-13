@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  if(globalThis.CharlieThinking290) return;
+  if(globalThis.CharlieThinking291) return;
   const clamp=x=>Math.min(1,Math.max(0,x));
   const ease=x=>(x=clamp(x),x*x*(3-2*x));
   const bell=(x,start,duration)=>Math.sin(Math.PI*clamp((x-start)/duration))**2;
@@ -43,6 +43,7 @@
   ].join(',');
   const readySelector=[
     '[data-testid="send-button"]','[data-testid="composer-speech-button"]',
+    '[data-testid="composer-voice-button"]','[data-testid="voice-mode-start-button"]',
     '[data-testid="voice-mode-button"]','[data-testid="start-voice-button"]',
     '#composer-submit-button:not([disabled])'
   ].join(',');
@@ -52,7 +53,8 @@
     '[data-turn-status="finished"]','[data-message-status="finished"]'
   ].join(',');
   const actions=[
-    '[data-testid="copy-turn-action-button"]','[data-testid="good-response-turn-action-button"]',
+    '[data-testid="copy-message-button"]','[data-testid="read-aloud-turn-action-button"]',
+    '[data-testid="share-turn-action-button"]','[data-testid="copy-turn-action-button"]','[data-testid="good-response-turn-action-button"]',
     '[data-testid="bad-response-turn-action-button"]','[data-testid="regenerate-turn-action-button"]'
   ].join(',');
   const turnSelector='[data-testid^="conversation-turn-"],[data-turn],article';
@@ -134,29 +136,40 @@
     'data-turn-status','data-message-status','data-tool-status','data-execution-status','data-run-status'
   ].flatMap(key=>['running','in_progress','streaming','generating','executing','pending']
     .map(value=>'['+key+'="'+value+'"]')).join(',');
-  function executing(doc,turn){
+  function executionState(doc,turn,element){
+    const state={executingNow:false,subsequentWork:false};
     const scope=doc.querySelector('main,[role="main"]')||doc.body;
-    if(!scope)return false;
+    if(!scope)return state;
     const nodes=scope.querySelectorAll(execution);
-    if(!nodes.length)return false;
+    if(!nodes.length)return state;
     const question=[...scope.querySelectorAll(user)].filter(shown).at(-1);
     for(const node of nodes){
-      if(node.closest('nav,aside,form,'+user+','+done+',[data-turn-status="finished"],[data-turn-status="completed"]')||!shown(node))continue;
+      if(node.closest('nav,aside,form,[aria-hidden="true"],'+user+','+done+',[data-turn-status="finished"],[data-turn-status="completed"]')||!shown(node))continue;
       if(question&&!(question.compareDocumentPosition(node)&4)&&!node.contains(question))continue;
       const owner=node.closest(turnSelector);
       if(owner&&turn&&owner!==turn&&!turn.contains(node)&&!owner.contains(turn)&&
          !(turn.compareDocumentPosition(node)&4))continue;
       if(!owner&&!node.matches('[data-turn-status]')&&!node.closest(tool+',[data-run-status],[data-execution-status],[data-message-author-role="assistant"]'))continue;
-      return true;
+      state.executingNow=true;
+      // A new execution after a preamble is not a stale marker on the answer.
+      if(element&&!node.contains(element)&&!element.contains(node)&&
+         (element.compareDocumentPosition(node)&4)&&!node.closest(completed)){
+        state.subsequentWork=true;
+        break;
+      }
     }
-    return false;
+    return state;
   }
   function signals(doc,answer=null){
     const element=answer?.element?.isConnected?answer.element:null;
     const turn=element && (element.closest('[data-testid^="conversation-turn-"],article') ||
       element.closest('[data-turn],[data-message-author-role]') || element);
-    const complete=!!(turn&&(answer.final||turn.matches(completed)||element.closest(completed)||
-      turn.querySelector(actions)||turn.querySelector('[data-is-final="true"],[data-transcript-final="true"]')));
+    // A final answer can share its article with completed tool steps. Only
+    // use controls belonging to the answer, never a copy button in a code block.
+    const footer=turn&&[...turn.querySelectorAll(actions)].some(node=>
+      !node.closest('pre,code,nav,aside,[aria-hidden="true"],'+tool)&&shown(node));
+    const finalAnswer=!!(turn&&(answer.final||turn.matches(completed)||element.closest(completed)));
+    const complete=!!(finalAnswer||footer||element?.querySelector('[data-is-final="true"],[data-transcript-final="true"]'));
     function visible(selector){
       for(const node of doc.querySelectorAll(selector)){
         if(node.closest('nav,aside,[aria-hidden="true"]')||!shown(node))continue;
@@ -172,13 +185,16 @@
       return false;
     }
     const stop=visible(stopSelector);
-    const ready=!stop&&visible(readySelector);
+    const ready=!stop&&(visible(readySelector)||
+      (complete&&visible('#prompt-textarea:is([contenteditable="true"],textarea):not([disabled]):not([readonly]):not([aria-disabled="true"])')));
     const voiceProcessing=visible(processing);
     const toolActive=toolWorking(doc,turn);
     const threadActive=threadWorking(doc);
-    const executingNow=executing(doc,turn);
+    const {executingNow,subsequentWork}=executionState(doc,turn,element);
     const task=executingNow||toolActive||threadActive;
-    return {stop,ready,complete,executingNow,task,toolActive,threadActive,voiceProcessing,output:visible(output),listening:visible(listening),
+    const finalSurface=!!(complete&&ready&&!voiceProcessing&&!subsequentWork&&
+      (finalAnswer||(footer&&!threadActive&&!element.closest('[data-is-streaming="true"],.result-streaming'))));
+    return {stop,ready,complete,finalSurface,subsequentWork,executingNow,task,toolActive,threadActive,voiceProcessing,output:visible(output),listening:visible(listening),
       generating:stop||task||voiceProcessing||(!complete&&visible(generating))};
   }
 
@@ -191,6 +207,7 @@
       this.quietUntil=0;this.spokeAt=-Infinity;
       this.userSpeaking=false;this.vocal=false;this.voiceProcessing=false;
       this.task=false;this.cancelledTask=false;this.previousFooter=false;
+      this.conflictAt=null;this.handedBack=false;
       this.retryAt=Infinity;
       this.sawStop=false;this.sawProgress=false;this.wasBusy=false;this.settled=false;
       this.idleSince=null;
@@ -213,7 +230,7 @@
       this.start=t;this.end=null;this.success=false;
       this.revision++;
     }
-    observe(t,{executingNow=false,generating=false,task=false,listening=false,question=false,reply=false,voice,voiceProcessing=false,cancel=false,complete=false,stop=false,ready=false}={}){
+    observe(t,{finalSurface=false,subsequentWork=false,executingNow=false,generating=false,task=false,listening=false,question=false,reply=false,voice,voiceProcessing=false,cancel=false,complete=false,stop=false,ready=false}={}){
       this.retryAt=Infinity;
       // A submit event can precede insertion of the new user message.
       // Ignore the old answer's footer until it leaves or a new answer arrives.
@@ -244,10 +261,30 @@
       if(cancel){
         this.blocked=true;this.spokeAt=-Infinity;this.resumable=false;this.finish(t,false);return;
       }
+      // A stale task must not restart the same finished answer. A new
+      // request, a genuinely new tool step or a live call can take over.
+      const returnedText=voice===false&&!question&&!stop&&!voiceProcessing&&!this.previousFooter;
+      if(!returnedText||subsequentWork||(!complete&&generating&&(!ready||reply)))this.handedBack=false;
+      if(this.handedBack&&!this.active){
+        this.task=false;this.conflictAt=null;
+        return;
+      }
+      // When the last article still says "running", confirm that the final
+      // controls and answer are stable across frames before trusting them.
+      const conflict=returnedText&&complete&&ready&&executingNow&&finalSurface;
+      if(!conflict||reply)this.conflictAt=null;
+      if(conflict){
+        this.conflictAt??=t;
+        if(t<this.conflictAt+.36){
+          this.retryAt=this.conflictAt+.36;
+          if(!this.active){this.task=false;return}
+        }
+      }
       // In text mode, a finished reply and a ready composer are a handoff.
       // Check this before the task branch can renew its hold on every frame.
       // During a call the composer can remain available through a tool run.
-      if(!executingNow && voice===false && complete && ready && !this.previousFooter && !question && !stop && !voiceProcessing){
+      if(returnedText && complete && ready && (!executingNow || (conflict&&t>=this.conflictAt+.36))){
+        this.handedBack=true;this.conflictAt=null;
         this.task=false;this.settled=true;this.resumable=false;
         this.blocked=false;this.quietUntil=0;this.idleSince=null;
         this.finish(t,true);return;
@@ -329,7 +366,7 @@
         // composer, actual completion or explicit cancellation still wins.
         const betweenSteps=voice===false&&!ready&&!complete&&!generating&&
           this.sawProgress&&t-this.start>=30;
-        const grace=betweenSteps ? 24 : returned ? (this.sawStop ? .45 : 1.15) : (this.sawStop ? 1.6 : 2.5);
+        const grace=betweenSteps ? 24 : returned ? (this.sawStop ? .45 : .72) : (this.sawStop ? 1.6 : 2.5);
         const deadline=this.idleSince+grace;
         if(t<deadline){this.retryAt=deadline;return}
         this.settled=true;
@@ -461,5 +498,5 @@
     glow(c,258,28,21,'82,236,237',.24+.14*f.breath);
     c.restore();
   }
-  globalThis.CharlieThinking290=Object.freeze({Thinking,signals,pose,lights,isStop});
+  globalThis.CharlieThinking291=Object.freeze({Thinking,signals,pose,lights,isStop});
 })();

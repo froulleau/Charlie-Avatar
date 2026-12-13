@@ -9,11 +9,11 @@
   };
   const question = byId('question'), label = byId('label'), answer = byId('answer'), sources = byId('sources');
   const activity = byId('activity'), lamp = byId('lamp'), canvas = byId('portrait'), fullscreen = byId('fullscreen');
-  const {Avatar, Conversation, Presence, binAssets, makeCanvas, clamp} = globalThis.CharliePerformance290;
+  const {Avatar, Conversation, Presence, binAssets, makeCanvas, clamp} = globalThis.CharliePerformance291;
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const actor = new Presence(Math.floor(Math.random() * 4294967295));
   const dialogue = new Conversation();
-  const life = new globalThis.CharlieLife290.Life();
+  const life = new globalThis.CharlieLife291.Life();
   let listening=false;
   let renderer = null, port = null, tick = 0, closed = false, connected = false;
   let portraitImages=null, portraitFrame=0;
@@ -22,10 +22,10 @@
   let sample = null, sampleAt = -10, stateAt = -10, lastFrame = 0;
   let voice = false, playing = false, muted = false, lastQuestion = null, lastSpeechText = '';
   const now = () => performance.now() / 1000;
-  const reader = new globalThis.CharlieReading290.Reader(now());
-  const thinking = new globalThis.CharlieThinking290.Thinking();
+  const reader = new globalThis.CharlieReading291.Reader(now());
+  const thinking = new globalThis.CharlieThinking291.Thinking();
 
-  const controls = globalThis.CharlieControls290;
+  const controls = globalThis.CharlieControls291;
   const panel = byId('subtitles'), transcript = byId('transcript'), noLines = byId('caption-empty');
   const turnLines = new Map(), history = new Map();
   let latestView=null, retryTimer=0, retryDelay=250, lastContact=0;
@@ -96,13 +96,13 @@
     const t = ms / 1000, dt = clamp(t - lastFrame, 0, .065);
     lastFrame = t;
     const fresh = t - stateAt < 2;
-    const sound = t - sampleAt < .48 ? sample : null;
+    const sound = t - sampleAt < .14 ? sample : null;
     const silenced = fresh && muted;
     const fallback = dialogue.frame(t, dt, silenced ? null : sound,
       !silenced && fresh && voice, !silenced && fresh && playing);
-    const target = !silenced && t - articulationAt < .24 ? articulation : fallback;
+    const target = !silenced && t - articulationAt < .13 ? articulation : fallback;
     // Interpolate compact mouth measurements at the projector's own refresh rate.
-    const blend = -Math.expm1(-dt * 31);
+    const blend = -Math.expm1(-dt * (target.speaking ? 31 : 55));
     for (const key of ['jaw','round','spread','seal','bite','level']) shape[key] += (target[key] - shape[key]) * blend;
     shape.speaking = target.speaking;
     const speech = shape;
@@ -238,7 +238,9 @@
       history.set(message.number,message); writeCaption(message); return;
     }
     if (message.kind==='view') { latestView=message; render(message); if(!renderer)status('Prêt',false); }
-    else if (message.kind === 'articulation') {
+    else if (message.kind === 'playback-end') {
+      sample=articulation=null;playing=false;dialogue.endPlayback();
+    } else if (message.kind === 'articulation') {
       articulation = message; articulationAt = now();
     } else if (message.kind === 'audio') {
       sample = message; sampleAt = now();

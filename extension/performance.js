@@ -1,6 +1,6 @@
 (()=> {
 'use strict';
-if(globalThis.CharliePerformance290)return;
+if(globalThis.CharliePerformance291)return;
 const clamp=(v,lo=0,hi=1)=>Math.max(lo,Math.min(hi,v));
 const ease=v=>{v=clamp(v);return v*v*(3-2*v)};
 const follow=(a,b,dt,speed)=>a+(b-a)*(-Math.expm1(-speed*dt));
@@ -146,7 +146,7 @@ class SpeechScore{
   frame(t,dt,sound,voiceUI,tabPlaying=false){
     const hasAudio=!!sound,level=sound?.level||0;
     if(level>.033){this.lastSound=t}
-    const audible=hasAudio&&t-this.lastSound<.135;
+    const audible=hasAudio&&t-this.lastSound<.085;
     const estimate=!hasAudio&&voiceUI&&this.index<this.tokens.length;
     const rhythmic=tabPlaying&&!hasAudio&&!estimate;
     const run=audible||estimate||rhythmic;
@@ -186,7 +186,7 @@ class SpeechScore{
       aim=[.04+.56*syllable*phrase,.07,.17,.48*(1-syllable),0];
     }else this.rhythmTime=0;
     for(let i=0;i<5;i++){
-      const target=aim[i];const speed=i===0?(target>this.shape[i]?22:28):i===3?36:20;
+      const target=aim[i];const speed=!run?52:i===0?(target>this.shape[i]?22:28):i===3?36:20;
       this.shape[i]=follow(this.shape[i],target,dt,speed);
     }
     return {jaw:this.shape[0],round:this.shape[1],spread:this.shape[2],seal:this.shape[3],bite:this.shape[4],speaking:run,
@@ -210,7 +210,8 @@ class Articulation{
     // by their opening, with only a small lateral change that preserves the lip line.
     const active=clamp(s.jaw*5);
     const half=43.2*(1+.053*s.spread*active-.037*s.round*active);
-    const ly=mean-4*(s.smile||0),ry=mean+.35*active-5.5*(s.smile||0);
+    const skew=1.7*(s.asymmetry||0);
+    const ly=mean-(4+skew)*(s.smile||0),ry=mean+.35*active-(5.5-skew)*(s.smile||0);
     const upperMid=279.5-2.0*s.jaw+.75*s.bite-.9*(s.press||0);
     const gap=.25+19.5*s.jaw*(1-.82*s.seal)*(1-.31*s.bite);
     const lipThickness=6.1+.63*s.seal-.25*s.bite+1.35*(s.press||0);
@@ -287,12 +288,12 @@ class Avatar{
     this.mouth=new Articulation(images.articulation,makeCanvas);
   }
   draw(a,s,r=null,f=null,scene=null){
-    const life=globalThis.CharlieLife290;
-    const reading=globalThis.CharlieReading290;
-    const thinking=globalThis.CharlieThinking290;
+    const life=globalThis.CharlieLife291;
+    const reading=globalThis.CharlieReading291;
+    const thinking=globalThis.CharlieThinking291;
     if(r)f=null;
     const expression=scene?.behavior;
-    if(f&&expression)f=globalThis.CharlieBehavior290.eyes(f,expression);
+    if(f&&expression)f=globalThis.CharlieBehavior291.eyes(f,expression);
     if(f){
       a=thinking.pose(a,f);
       if(!s.speaking)s={...s,smile:f.smile};
@@ -304,7 +305,7 @@ class Avatar{
     }
     if(scene)({a,s}=life.pose(a,s,scene));
     const w=this.canvas.width,h=this.canvas.height,scale=h/551;
-    const effects=globalThis.CharlieMoments290;
+    const effects=globalThis.CharlieMoments291;
     const rise=scene?.kind==='peek'?scene.fx*scene.room:0;
     const extra=rise&&this.crown?Math.ceil(h*.34):0;
     // Render one continuous image, splitting the transparent overhang only at
@@ -382,7 +383,7 @@ class Avatar{
     c.drawImage(this.images.neutral,102,2);
     this.mouth.draw(c,s,scale*rig.zoom*(1+a.advance));c.restore();
     const b=scene?.behavior;
-    const expression=r?null:f||(b?globalThis.CharlieBehavior290.eyes(null,b):null);
+    const expression=r?null:f||(b?globalThis.CharlieBehavior291.eyes(null,b):null);
     const glance=Math.max(Math.abs(a.gazeX),Math.abs(a.gazeY));
     if(!expression&&glance>.025){
       const ix=Math.abs(a.gazeX)<.18?1:a.gazeX<0?0:2;
@@ -441,14 +442,28 @@ const normalise=s=>s.toLocaleLowerCase('fr').normalize('NFD').replace(/[\u0300-\
 // Re-arm on a new burst or a prolonged loss of usable samples. The original
 // audio measurements always reach the mouth, including during this interval.
 class TabPlayback{
-  constructor(){this.lastLevel=-Infinity}
-  sample(t,level){if(level>.033)this.lastLevel=t}
+  constructor(){this.lastLevel=-Infinity;this.media=false;this.ended=false;this.measured=false;this.lastSample=-Infinity}
+  transport(playing){
+    this.media=playing;this.ended=!playing;this.measured=false;
+    this.lastLevel=-Infinity;
+  }
+  sample(t,level){
+    this.lastSample=t;
+    if(level>.033){this.lastLevel=t;this.measured=true;this.ended=false}
+  }
+  // An explicit player event outranks the lagging browser speaker icon.
+  // Never synthesize a second ending while the measured player pauses.
+  estimate(playing){
+    return !this.ended && (this.media ? !this.measured : playing);
+  }
   update(t,playing){
     if(!playing){
+      this.ended=false;
+      if(!this.media)this.measured=false;
       this.lastLevel=-Infinity;
       return false;
     }
-    return t-this.lastLevel>=3;
+    return !this.ended&&t-this.lastLevel>=3&&!(this.measured&&t-this.lastSample<.18);
   }
 }
 
@@ -481,6 +496,12 @@ class Conversation{
     const stale=captions&&!recent&&t-this.changed>.45;
     return this.score.frame(t,dt,estimate||stale?null:input,captions||estimate,estimate);
   }
+  endPlayback(){
+    this.endCaption();this.hadPlayback=true;
+    this.score.lastSound=this.lastReal=this.lastPlaying=-Infinity;
+    this.score.rhythmTime=0;
+    this.score.index=this.score.tokens.length;this.score.offset=0;
+  }
   endCaption(){this.voiceText=false}
   close(){
     this.score.reset();this.answerId=null;this.changed=0;
@@ -503,5 +524,5 @@ class Conversation{
     return assetPromise;
   }
 
-globalThis.CharliePerformance290=Object.freeze({portraitRig,Avatar,Conversation,TabPlayback,Presence,clamp,normalise,makeCanvas,binAssets});
+globalThis.CharliePerformance291=Object.freeze({portraitRig,Avatar,Conversation,TabPlayback,Presence,clamp,normalise,makeCanvas,binAssets});
 })();

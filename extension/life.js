@@ -1,6 +1,6 @@
 (() => {
 'use strict';
-if(globalThis.CharlieLife290)return;
+if(globalThis.CharlieLife291)return;
 const clamp=x=>Math.max(0,Math.min(1,x));
 const mix=(x,y,k)=>x+(y-x)*k;
 const smooth=x=>(x=clamp(x),x*x*(3-2*x));
@@ -8,7 +8,7 @@ const ramp=(t,a,b)=>smooth((t-a)/(b-a));
 const span=(t,a,b,fade)=>ramp(t,a,a+fade)*(1-ramp(t,b-fade,b));
 const bell=(t,a,d)=>t<=a||t>=a+d?0:Math.sin(Math.PI*(t-a)/d)**2;
 const tau=Math.PI*2;
-const moments=globalThis.CharlieMoments290;
+const moments=globalThis.CharlieMoments291;
 const dreams=['sheep','earth','coffee','heart','forest','books'];
 
 // The timeline is sampled by the existing animation frame. No timers run in
@@ -16,7 +16,7 @@ const dreams=['sheep','earth','coffee','heart','forest','books'];
 class Life {
   constructor(seed=Math.random()*4294967296){
     this.seed=seed>>>0;
-    this.behavior=new globalThis.CharlieBehavior290.Behavior(this.seed);
+    this.behavior=new globalThis.CharlieBehavior291.Behavior(this.seed);
     this.at=this.heardAt=this.finishAt=this.breathAt=this.interruptAt=this.wakeAt=this.dragAt=this.cursorAt=-1e6;
     this.lastSpeech=-1e6;this.wasTalking=false;this.wasListening=false;this.wasBusy=false;
     this.lean=0;this.night=0;this.wakeFrom=0;this.lastIdle=0;
@@ -91,6 +91,10 @@ class Life {
     const jerk=doze*(1-sleep)*bell(cycle,13.3,1.1);
     this.night=Math.max(sleep,nod,.18*doze);
     const wake=this.wakeFrom*(1-ramp(t-this.wakeAt,0,.68));
+    // A brief stoop and recovery before drowsiness, then a soft second
+    // opening of the lids after waking. Speech always has priority.
+    const sag=quiet?span(age,390,422,5)*bell((age-390)%9,1,6.1):0;
+    const stir=quiet?bell((age-390)%9,6.5,.87)*span(age,390,422,5):0;
     const rest=Math.max(sleep,nod*.83,wake);
     const yawn=bell(age,300,5.1)+bell(age,378,4.7);
     const look=span(age,10,15,1.3);
@@ -130,9 +134,9 @@ class Life {
       // Drop the prop separately from the face. The mouth and thought
       // animation are free to respond immediately, even during the exit.
       this.lowerAt??=t;
-      const exit=ramp(t-this.lowerAt,0,.32);
+      const exit=ramp(t-this.lowerAt,0,.38);
       if(exit>=1||meeting||this.book.lift<.01)this.book=null;
-      else lowering={...this.book,lift:this.book.lift*(1-exit),open:this.book.open*(1-.5*exit)};
+      else lowering={...this.book,lift:this.book.lift*(1-exit),open:this.book.open*(1-.92*ramp(t-this.lowerAt,0,.30))};
     }
     const dreamTime=Math.max(0,age-604);
     const dream=dreams[(this.offset+Math.floor(dreamTime/13))%dreams.length];
@@ -150,6 +154,7 @@ class Life {
       shoveX:(this.dx||0)*inertia,shoveY:(this.dy||0)*inertia,
       squeeze:quiet&&age<10?bell(t,this.smallAt,1.6):0,
       kind,u,fx,glasses,rest,doze,sleep,nod,jerk,yawn,look,wake,state,dream,bubble,dreamTime,
+      sag,stir,awakening:this.wakeFrom*bell(t-this.wakeAt,.72,.24),
       lean:this.lean,smile:bell(t,this.heardAt,1.6),interrupt:bell(t,this.interruptAt,.84),
       flash:bell(t,this.finishAt,.89),
       breath:bell(t,this.breathAt,.76),drag,attention,cursor,cx:this.cursorX,cy:this.cursorY,
@@ -186,6 +191,12 @@ function pose(a,s,v){
     s={...s,smile:Math.max(s.smile||0,.79*v.smile,.39*lean,.6*drag,.97*tease)};
     if(yawn>.001)s={...s,jaw:.86*yawn,round:.45*yawn,bite:0,seal:1-yawn,spread:0};
   }
+  if(v.sag||v.stir){
+    a.pitch+=.095*v.sag-.052*v.stir;
+    a.y+=10*v.sag;a.lift+=3*v.stir;
+    a.blink=Math.max(a.blink,.59*v.sag);
+  }
+  if(v.awakening&&!s.speaking)a.blink=Math.max(a.blink,.72*v.awakening);
   if(rest||doze){
     const breath=Math.sin(t*.79),k=Math.max(rest,doze*.43);
     const target={x:-19,y:52+4*breath,roll:-.178+.012*breath,pitch:.208,yaw:-.081,
@@ -195,7 +206,7 @@ function pose(a,s,v){
     a.blink=Math.max(a.blink,ramp(rest,.12,.76),.2*doze);
   }
   ({a,s}=moments.act(a,s,v));
-  return globalThis.CharlieBehavior290.apply(a,s,v.behavior);
+  return globalThis.CharlieBehavior291.apply(a,s,v.behavior);
 }
 const mint='#89f9ed',ice='#e4ffff',gold='#ffd384',navy='#102940';
 function line(c,path,color,width=2){
@@ -428,5 +439,5 @@ function foreground(c,v){
   }
   c.restore();
 }
-globalThis.CharlieLife290=Object.freeze({Life,pose,face,collar,foreground,dreams:Object.freeze(dreams)});
+globalThis.CharlieLife291=Object.freeze({Life,pose,face,collar,foreground,dreams:Object.freeze(dreams)});
 })();

@@ -1,6 +1,6 @@
 (() => {
 'use strict';
-if(globalThis.CharlieMoments290)return;
+if(globalThis.CharlieMoments291)return;
 const regular=['butterfly','clean','document','battery','heart','collar','dust','fly','sneeze',
   'glitch','fog','coffee','crossword','chess','aquarium','behind','cube','edge','tap','nose','peek'];
 const rare=['visitor','star','hair','blue','volume','double'];
@@ -322,5 +322,5 @@ function front(c,v){
   }
   c.restore();
 }
-globalThis.CharlieMoments290=Object.freeze({regular:Object.freeze(regular),rare:Object.freeze(rare),daily,act,behind,mask,front});
+globalThis.CharlieMoments291=Object.freeze({regular:Object.freeze(regular),rare:Object.freeze(rare),daily,act,behind,mask,front});
 })();

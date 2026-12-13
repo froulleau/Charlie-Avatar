@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  if (globalThis.CharlieReading290) return;
+  if (globalThis.CharlieReading291) return;
   const delay = 30, rise = 1.15, drop = .42;
   const clamp = x => Math.min(1, Math.max(0, x));
   const ease = x => (x=clamp(x), x*x*(3-2*x));
@@ -57,6 +57,16 @@
     constructor(t) {
       this.last=t; this.bookmark=0; this.exit=null; this.displayed=false;
     }
+    remember(elapsed) {
+      this.bookmark=elapsed%cycle;
+      const position=script(this.bookmark);
+      if(position.turn>0)this.bookmark=(this.bookmark+(1-position.turn)*1.20+.05)%cycle;
+    }
+    putAway() {
+      // Save the last page actually seen, even when dozing for several minutes.
+      if(this.displayed&&this.lastPage!==undefined)this.remember(this.lastPage);
+      this.displayed=false;
+    }
     active(t) {
       if (t<this.last) return false;
       const age=Math.min(268,t-this.last-delay);
@@ -64,10 +74,7 @@
       // without a single book frame. Never animate closing an unseen book.
       if (age>=0 && this.displayed) {
         this.exit={at:t,age,mark:this.bookmark};
-        this.bookmark=(this.bookmark+Math.max(0,age-rise))%cycle;
-        // Don't resume with a page suspended in the air.
-        const position=script(this.bookmark);
-        if (position.turn>0) this.bookmark=(this.bookmark+(1-position.turn)*1.20+.05)%cycle;
+        this.remember(this.bookmark+Math.max(0,age-rise));
       }
       this.displayed=false;
       this.last=t;
@@ -95,7 +102,14 @@
       const lift=reduced?1:ease(age/rise)*(1-ease(out));
       this.displayed=age>=0 && !out && t-this.last>=delay && lift>0;
       const elapsed=reduced ? .46 : mark+Math.max(0,age-rise);
+      if(this.displayed&&!reduced)this.lastPage=elapsed;
       const pose=script(elapsed);
+      if(!reduced&&mark>0){
+        // Reacquire the line after an interruption with a small backward glance.
+        const find=wave(age,.53,1.08);
+        pose.gaze=clamp((pose.gaze+.22*find+1)/2)*2-1;
+        pose.down-=.09*find;
+      }
       const settle=reduced?0:wave(age,.73,.77);
       return {...pose,elapsed,lift,out,settle,reduced,
         focus:reduced?1:ease(age/.77)*(1-ease(out*1.6)),
@@ -311,5 +325,5 @@
       c.restore();
     }
   }
-  globalThis.CharlieReading290=Object.freeze({Reader,Book,eyes,pose});
+  globalThis.CharlieReading291=Object.freeze({Reader,Book,eyes,pose});
 })();

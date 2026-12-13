@@ -1,9 +1,9 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
 for(const name of ['reading','thinking','performance','moments','behavior','life'])require('../extension/'+name+'.js');
-const {Behavior,profiles,phaseAt}=CharlieBehavior290;
-const {Presence,Conversation,portraitRig}=CharliePerformance290;
-const {Life,pose}=CharlieLife290;
+const {Behavior,profiles,phaseAt}=CharlieBehavior291;
+const {Presence,Conversation,portraitRig}=CharliePerformance291;
+const {Life,pose}=CharlieLife291;
 const work={busy:true};
 test('six tempéraments reproductibles avec une graine, variation entre conversations',()=>{
   const names=new Set();
@@ -102,8 +102,8 @@ test('aucun dessin externe en plein travail, y compris au-delà de dix minutes',
   const noPaint=new Proxy({save(){},restore(){}},{get(o,k){if(k in o)return o[k];throw Error('dessin extérieur '+k)}});
   for(const t of [0,1,6,56,60,145,370,610,901]){
     const frame=life.frame(t,{busy:true,idle:t});
-    CharlieMoments290.front(noPaint,frame);
-    CharlieMoments290.behind(noPaint,frame);
-    CharlieMoments290.mask(noPaint,frame);
+    CharlieMoments291.front(noPaint,frame);
+    CharlieMoments291.behind(noPaint,frame);
+    CharlieMoments291.mask(noPaint,frame);
   }
 });

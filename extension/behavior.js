@@ -1,6 +1,6 @@
 (() => {
 'use strict';
-if(globalThis.CharlieBehavior290)return;
+if(globalThis.CharlieBehavior291)return;
 const clamp=(v,lo=0,hi=1)=>Math.min(hi,Math.max(lo,v));
 const smooth=v=>(v=clamp(v),v*v*(3-2*v));
 const mix=(a,b,k)=>a+(b-a)*k;
@@ -39,11 +39,94 @@ class Behavior {
     this.lastBook=this.lastSleep=this.lastTalk=this.longEnd=-Infinity;
     this.started=0;this.breathPhase=0;this.neuralPhase=0;
     this.meeting=false;this.lastWork=0;this.sinceContact=0;
+    this.phase=this.random()*Math.PI*2;
+    this.interval=4.2+this.random()*2.9;
+    this.dominant=this.prefer;
+    this.inhaleAt=-Infinity;
+    this.breathRate=1.1;this.breathSize=1;
   }
   random(){
     let x=this.seed=(this.seed+0x6d2b79f5)>>>0;
     x=Math.imul(x^x>>>15,x|1);x^=x+Math.imul(x^x>>>7,x|61);
     return ((x^x>>>14)>>>0)/4294967296;
+  }
+  prepare(t){
+    if(t-this.inhaleAt>1.3)this.inhaleAt=t;
+  }
+  // Eye contact, small fixations and gestures around a phrase use real time,
+  // never syllable counts. They affect the face and shoulders, not the jaw.
+  social(b,t,elapsed,work,factor){
+    const p=this.profile,phase=this.phase;
+    const talk=b.mode==='talk',listen=b.mode==='listen',workMode=b.mode==='work';
+    const quiet=b.mode==='idle';
+    const strength=clamp(factor);
+    const sinceTalk=t-this.lastTalk;
+    const release=quiet?bell(sinceTalk,.16,1.08):0;
+    const inhale=bell(t,this.inhaleAt,.76);
+    const warm=.8+.2*Math.cos((t-this.epoch)/41+phase);
+    const side=this.dominant;
+    const orient=(x,y,k)=>{
+      k=clamp(k*strength);
+      b.gaze=mix(b.gaze,x,k);b.down=mix(b.down,y,k);
+      b.attention=Math.max(b.attention,k);
+    };
+    if(workMode){
+      const entry=hold(work,0,11,1.65),focus=hold(work,9,32,2.4);
+      const shift=hold(work,28,63,4.2);
+      const review=smooth((work-59)/4);
+      const cycle=(work+phase)%(this.interval*2.7);
+      const step=review*bell(cycle,.2,4.5);
+      b.stage=work<10?'curiosity':work<30?'focus':work<60?'shift':'review';
+      b.roll+=side*strength*(.046*entry-.037*shift+.024*step);
+      b.browR+=strength*(2.5*entry-1.6*focus);
+      b.browL-=strength*1.35*focus;
+      b.lid+=strength*focus*.85;
+      b.still=Math.max(b.still,.55*focus*strength);
+      b.x+=side*strength*(6.3*shift-4*step);
+      b.tilt+=side*strength*(.023*shift-.017*step);
+      b.depth+=strength*(.018*focus-.035*step);
+      b.pitch+=strength*(.025*shift-.045*step);
+      orient(.035*side,-.04,focus*.56+step*.67);
+    }
+    if(talk||listen){
+      const period=this.interval/p.speed;
+      const at=elapsed%period;
+      const glance=bell(at,period*.46,period*.28);
+      const contact=smooth(elapsed/.34);
+      orient(side*glance*(listen?.17:.46),-.19*glance,.87*contact);
+      b.yaw+=strength*side*.043*glance;
+      if(listen){
+        const nod=bell(at,period*.22,.57)*contact;
+        b.pitch+=strength*(.064*nod+.023*smooth(elapsed/4));
+        b.roll+=strength*side*.041*smooth(elapsed/5);
+        b.browL+=strength*1.9*nod;
+        b.smile+=strength*p.warm*.36*nod;
+      }else{
+        const start=bell(elapsed,0,.79);
+        b.depth+=.014*strength*start;
+        b.pitch-=.04*strength*start;
+      }
+    }
+    if(quiet){
+      const after=hold(sinceTalk,.05,2.8,.46);
+      b.pitch+=.058*strength*release;
+      b.lift-=2.2*strength*release;
+      b.smile+=strength*warm*p.warm*.81*after;
+      b.browR+=1.8*strength*bell(sinceTalk,.3,1.14);
+      b.asymmetry=side*.95*after*strength;
+      b.blink+=strength*(bell(sinceTalk,1.55,.18)+.78*bell(sinceTalk,1.84,.17));
+    }
+    // A microsaccade is a quick shift followed by a longer fixation.
+    const u=(t-this.epoch+phase)%1.87;
+    const fix=hold(u,.12,.87,.105)-.76*hold(u,1.10,1.75,.09);
+    const micro=strength*(1-clamp(b.blink))*(1-.74*clamp(b.still));
+    b.gaze=clamp(b.gaze+fix*.064*micro*side,-.95,.95);
+    b.down=clamp(b.down+fix*.029*micro,-.44,.55);
+    b.attention=Math.max(b.attention,.32*micro*smooth((t-this.epoch)/.65));
+    b.browL=clamp(b.browL,-3.6,6);b.browR=clamp(b.browR,-3.6,6);
+    b.lift+=3.8*inhale*strength;
+    b.expand=(.011*inhale+.006*b.breath*this.breathSize)*strength;
+    b.blink=clamp(b.blink);
   }
   select(t,mode,age,speed,meeting){
     let pool=mode==='work'?(meeting?meetingWork:phaseAt(age)[1]):
@@ -66,7 +149,10 @@ class Behavior {
       fade:.16+.18*this.random(),tilt:.6+.4*this.random(),bias:this.random()-.5};
   }
   frame(t,{busy,talking,listen,meeting,reduced,age,reading,kind,rest,work,success=true}){
-    const mode=talking?'talk':listen?'listen':busy?'work':reading?'read':
+    // Keep a gesture flowing across unvoiced consonants, without ever
+    // extending the audio state or the lip movement.
+    const phrasing=!listen&&!busy&&!reading&&t-this.lastTalk<.20;
+    const mode=talking||phrasing?'talk':listen?'listen':busy?'work':reading?'read':
       rest>.05?'sleep':kind||age>=10?'pause':'idle';
     const dt=clamp(t-this.last,0,.12);this.last=t;
     if(reduced){
@@ -78,6 +164,7 @@ class Behavior {
     const drift=Math.sin((t-this.epoch)*.018+this.epoch*.12);
     const speed=meeting?.97:p.speed*(1+drift*.092);
     if(mode!==this.mode||meeting!==this.meeting){
+      if(this.mode==='listen'&&mode==='work')this.prepare(t);
       if(this.mode==='work'&&this.lastWork>30&&success&&mode!=='listen')this.longEnd=t;
       if(mode==='work'){this.sinceContact=0;this.longEnd=-Infinity;this.neuralPhase=0}
       if(mode==='listen'||meeting)this.longEnd=-Infinity;
@@ -87,7 +174,7 @@ class Behavior {
     this.lastWork=work;
     if(mode==='read')this.lastBook=t;
     if(mode==='sleep')this.lastSleep=t;
-    if(mode==='talk')this.lastTalk=t;
+    if(talking)this.lastTalk=t;
     if(mode==='pause'||mode==='read'||mode==='sleep')return null;
     if(t>=this.next)this.select(t,mode,work,speed,meeting);
     const g=this.gesture;
@@ -170,10 +257,15 @@ class Behavior {
       const start=bell(elapsed,0,.84);
       b.browL+=3.8*start;b.browR+=3*start;
     }
-    this.breathPhase+=dt*speed*(1.15-.48*b.deep);
+    const pace=mode==='talk'?1.56:mode==='listen'?1.15:mode==='work'?1.02:.96;
+    const easeIn=1-Math.exp(-dt*2);
+    this.breathRate=mix(this.breathRate,pace*speed*(1-.28*b.deep),easeIn);
+    this.breathSize=mix(this.breathSize,1+.48*b.deep+.14*drift,easeIn);
+    this.breathPhase+=dt*this.breathRate;
     this.neuralPhase+=dt*speed*(1+.14*k-.24*b.deep);
     b.breath=Math.sin(this.breathPhase);b.lightPhase=this.neuralPhase;
-    b.lift+=1.8*factor*b.breath;
+    b.lift+=1.8*factor*b.breath*this.breathSize;
+    this.social(b,t,elapsed,work,factor);
     return b;
   }
 }
@@ -184,11 +276,11 @@ function apply(a,s,b){
   a.pitch=clamp(a.pitch+b.pitch,-.2,.23);
   a.bodyTilt=clamp(a.bodyTilt+b.tilt,-.075,.075);
   a.advance=clamp(a.advance+b.depth,-.085,.10);
-  a.lift+=b.lift;a.x+=b.x;
+  a.lift+=b.lift;a.x+=b.x;a.expand+=b.expand;
   a.gazeX=mix(a.gazeX,b.gaze,b.attention);a.gazeY=mix(a.gazeY,b.down,b.attention);
   a.blink=clamp(Math.max(a.blink,b.blink));
   if(!s.speaking&&b.mode!=='talk'){
-    s={...s,smile:clamp(Math.max(s.smile||0,b.smile)),press:clamp(b.seal),puff:clamp(b.puff)};
+    s={...s,smile:clamp(Math.max(s.smile||0,b.smile)),asymmetry:b.asymmetry||0,press:clamp(b.seal),puff:clamp(b.puff)};
   }
   return {a,s};
 }
@@ -200,5 +292,5 @@ function eyes(f,b){
   return {gaze:b.gaze,down:b.down,thought:0,up:0,frown:0,smile:0,
     focus:clamp(Math.max(b.attention,Math.abs(b.browL)/4,Math.abs(b.browR)/4,b.lid/3)),behavior:b};
 }
-globalThis.CharlieBehavior290=Object.freeze({Behavior,profiles,apply,eyes,phaseAt});
+globalThis.CharlieBehavior291=Object.freeze({Behavior,profiles,apply,eyes,phaseAt});
 })();

@@ -1,14 +1,15 @@
-Charlie 2.9.0 · Présence
+Charlie 2.9.1 · Présence
 Chrome et Edge sur Mac et PC
 
 INSTALLER
-1. Décompresse Charlie-2.9.0.zip et conserve le dossier sur ton ordinateur.
+1. Décompresse Charlie-2.9.1.zip et conserve le dossier sur ton ordinateur.
 2. Ouvre chrome://extensions dans Chrome ou edge://extensions dans Edge.
    Désactive les anciennes versions de Charlie. Ferme aussi l’ancienne
    fenêtre de projection.
 3. Active le mode développeur, clique sur « Charger l’extension non empaquetée »
-   et choisis le dossier Charlie-2.9.0 qui contient manifest.json.
-4. Retourne dans ChatGPT et tape @ puis sélectionne Charlie-IA Nov 2026.
+   et choisis le dossier Charlie-2.9.1 qui contient manifest.json.
+4. Recharge une fois ton onglet ChatGPT après la mise à jour.
+   Tape @ puis sélectionne Charlie-IA Nov 2026.
    Un nouvel appel à @Charlie fonctionne aussi quand l’icône indique OFF.
 
 QUAND CHARLIE RÉFLÉCHIT
@@ -27,9 +28,9 @@ Charlie estime le mouvement des lèvres grâce au son signalé par le navigateur
 ou à la transcription de la réponse vocale.
 Avec la réduction des animations, la lumière reste fixe.
 
-Charlie suit le bouton d’arrêt et la réponse en cours. Quand ChatGPT rend la main,
-la lumière s’estompe. Si seul le texte est disponible, Charlie attend 2,5 secondes
-sans modification. Il peut reprendre sa réflexion si la réponse continue.
+Charlie vérifie la réponse en cours, ses commandes et le retour de la saisie.
+La lumière s’estompe à la fin. Si les indices manquent pendant un travail
+long, une attente de 24 secondes reste possible entre deux étapes.
 
 LA PAUSE LECTURE
 Après 30 secondes sans activité détectée, Charlie lit en silence
@@ -42,13 +43,21 @@ Il est oublié quand tu changes de conversation, masques ou recharges Charlie.
 La lecture ne change ni le micro, ni les sous-titres, ni la conversation.
 Si ton ordinateur réduit les animations, Charlie garde son livre immobile.
 
-LES ATTITUDES DE LA 2.9
+LECTURE À VOIX HAUTE
+Clique sur le haut-parleur sous une réponse de ChatGPT. Charlie suit la lecture,
+la pause, la reprise et la fin quand le lecteur expose ces événements.
+Si seul le témoin sonore de l’onglet est disponible, un décalage reste possible.
+La réunion reçoit aussi le signal de fin du lecteur.
+
+LES ATTITUDES DE LA 2.9.1
 Six tempéraments font varier les gestes, le regard et le rythme respiratoire.
 Pendant le travail, les mouvements restent sur le visage et le buste.
 Charlie peut fermer les yeux ou te regarder pendant une longue réflexion.
 La tête et les épaules avancent ensemble, sans allonger le cou.
 Les gestes sont choisis localement selon la situation et la durée.
 Leur choix ne dépend pas du contenu de tes messages.
+Le regard revient vers toi après une phrase. Un bref silence ne coupe plus
+le geste en cours. Après une longue pause, Charlie retrouve sa page.
 
 LES PAUSES
 Laisse Charlie au calme une vingtaine de secondes. Il jette un coup d’œil
@@ -87,7 +96,7 @@ Fermer l’onglet efface sa préférence. Le micro de ChatGPT reste indépendant
 La fenêtre de projection reste liée à la conversation dans laquelle tu l’as ouverte.
 
 PENDANT LA RÉUNION
-1. Clique sur l’écran de projection au-dessus du portrait. Déplace la fenêtre
+1. Clique sur l’écran de projection à côté du portrait. Déplace la fenêtre
    « Charlie en réunion » sur ton deuxième écran ou partage cette fenêtre en visio.
 2. Dans ChatGPT, démarre le mode vocal habituel, puis pose une nouvelle question.
    Tu peux aussi l’écrire. Les questions, les chiffres et les sources apparaissent
