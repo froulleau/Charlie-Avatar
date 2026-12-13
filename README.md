@@ -27,9 +27,9 @@ Quand Charlie parle, l’animation des lèvres prend la priorité sur la réflex
 
 La réflexion s’arrête quand la réponse est terminée ou quand le bouton d’arrêt laisse de nouveau la place à l’envoi ou au mode vocal. Les indicateurs des anciens messages sont ignorés. Si le texte reste le seul indice disponible, Charlie attend 2,5 secondes de stabilité. Il reprend si la réponse continue.
 
-## À essayer dans la 2.9.0
+## Nouveautés de Charlie 2.9.0
 
-Cette branche contient la 2.9.0 en essai. La version diffusée sur GitHub reste la 2.8.0.
+[Télécharger Charlie-2.9.0.zip](https://github.com/froulleau/Charlie-Avatar/releases/download/v2.9.0/Charlie-2.9.0.zip)
 
 À l’ouverture de chaque conversation, Charlie adopte l’un de six tempéraments. Le rythme, l’amplitude, la direction et la durée des attitudes varient progressivement. Les trois gestes récents restent en mémoire le temps de choisir les suivants. Les mouvements dépendent de la durée et des signaux de travail, d’écoute et de parole. Le choix des postures ne lit aucun message et ne déduit aucune émotion.
 
@@ -37,9 +37,9 @@ Pendant la réflexion, observez les yeux, les sourcils, le front et les anneaux 
 
 La tête et le buste avancent ensemble. Le cou ne s’allonge plus quand Charlie regarde au-dessus de son cadre.
 
-### Installation de test
+### Découvrir les animations
 
-Pour un essai local, décompressez l’archive de test et suivez les étapes 2 à 4. Dans un onglet neuf, laissez Charlie au calme pendant 20 secondes. Il passe la tête au-dessus du cadre en regardant vers la conversation. L’amplitude dépend de la place au-dessus du portrait. L’espace transparent reste traversable par le pointeur.
+Dans un nouvel onglet ChatGPT, laissez Charlie au calme pendant 20 secondes. Il passe la tête au-dessus du cadre en regardant vers la conversation. L’amplitude dépend de la place au-dessus du portrait. L’espace transparent reste traversable par le pointeur.
 
 Vers 50 secondes, l’heure et la date locales influencent la pause. Café le matin, déjeuner, étirements, lunettes du vendredi soir, veilleuse de nuit et surprises de Noël et du 1er avril. Les autres scènes alternent entre jeux, petites manies et interactions avec la vitre. Les six scènes rares se déclenchent aux pauses après deux à trois heures et demie de présence visible. Le compteur reste en mémoire dans la page et repart à zéro si on la recharge ou si on coupe Charlie.
 
