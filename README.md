@@ -9,7 +9,7 @@ Extension pour ChatGPT sur Chrome et Edge, sur Mac et PC. Charlie accompagne les
 3. Activez le **mode développeur**, cliquez sur **Charger l’extension non empaquetée** et sélectionnez le dossier contenant `manifest.json`.
 4. Dans ChatGPT, tapez **@** et choisissez **Charlie-IA Nov 2026**. Démarrez le mode vocal pour parler à Charlie.
 
-L’installation et les mises à jour se font manuellement. Les utilisateurs doivent avoir accès au dépôt privé pour télécharger la version.
+L’installation et les mises à jour depuis GitHub se font manuellement avec le ZIP de la version.
 
 ## Afficher et couper Charlie
 
@@ -26,6 +26,10 @@ Après une annonce vocale, Charlie vérifie les indicateurs techniques de la con
 Quand Charlie parle, l’animation des lèvres prend la priorité sur la réflexion. Si le signal audio précis manque, le portrait et la projection utilisent l’indicateur de lecture de l’onglet ou la transcription vocale pour estimer les mouvements. La synchronisation est alors approximative.
 
 La réflexion s’arrête quand la réponse est terminée ou quand le bouton d’arrêt laisse de nouveau la place à l’envoi ou au mode vocal. Les indicateurs des anciens messages sont ignorés. Si le texte reste le seul indice disponible, Charlie attend 2,5 secondes de stabilité. Il reprend si la réponse continue.
+
+## Nouveautés de Charlie 2.9.2
+
+Pendant une réflexion, **La balance** alterne deux fixations et une légère inclinaison de la tête, puis revient au centre. C’est une animation locale : elle ne signifie pas que ChatGPT compare réellement deux options. Le geste est réservé au portrait hors réunion et respecte la réduction des animations.
 
 ## Nouveautés de Charlie 2.9.1
 

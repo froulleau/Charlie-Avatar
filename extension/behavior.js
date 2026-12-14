@@ -18,9 +18,9 @@ const profiles=[
 const phases=[
   [0,['focus','ponder','explore','scan']],
   [5,['explore','focus','doubt','recall','check','compare']],
-  [15,['map','scan','check','compare','ponder','doubt','insight']],
+  [15,['map','scan','check','compare','ponder','doubt','insight','weigh']],
   [30,['focus','memory','meditate','ponder','recall','contact','scan']],
-  [60,['focus','map','check','compare','insight','scan','doubt','recall','contact']],
+  [60,['focus','map','check','compare','insight','scan','doubt','recall','contact','weigh']],
   [180,['release','meditate','memory','contact','ponder','check','focus']],
   [300,['map','compare','explore','check','memory','focus','contact','release','recall','insight']],
   [600,['smirk','release','ponder','meditate','contact','focus','check','explore','doubt','map','compare','insight']]
@@ -207,6 +207,20 @@ class Behavior {
         look(x,b.name==='map'?.19-.84*first+.71*second:-.26+.18*second);
         b.yaw=x*d*k*.13;b.roll=.044*tilt;b.lid=b.name==='check'?2.8*k:0;
         if(b.name==='check')b.yaw+=.05*k*Math.sin(16*u);
+        break;
+      }
+      case 'weigh':{
+        // Two quiet fixations, then return to the center before the next gesture.
+        const first=hold(u,.12,.43,.09),second=hold(u,.50,.82,.09);
+        const reading=first-second;
+        if(first+second===0)break;
+        look(.54*reading,.12*(first+second));
+        b.roll=.073*tilt*reading;
+        b.pitch=.041*k*(first+second);
+        b.x=3.2*k*d*reading;
+        b.browL=k*(2.5*first-.65*second);
+        b.browR=k*(2.5*second-.65*first);
+        b.still=.47*k;
         break;
       }
       case 'memory':case 'meditate':

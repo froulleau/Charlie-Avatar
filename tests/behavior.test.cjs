@@ -43,7 +43,7 @@ test('18 minutes de réflexion, gestes distincts, amplitudes bornées, aucun acc
     }
   }
   assert.ok(variants.size>1000);
-  for(const name of ['focus','memory','meditate','contact','explore','insight','compare','check','map','doubt','scan','smirk'])assert.ok(seen.has(name),name);
+  for(const name of ['focus','memory','meditate','contact','explore','insight','compare','check','map','doubt','scan','smirk','weigh'])assert.ok(seen.has(name),name);
 });
 test('saillie du portrait et levée de tête gardent la distance col-menton fixe',()=>{
   for(let i=0;i<=100;i++)for(const lift of [-4,0,9,24]){
@@ -106,4 +106,25 @@ test('aucun dessin externe en plein travail, y compris au-delà de dix minutes',
     CharlieMoments291.behind(noPaint,frame);
     CharlieMoments291.mask(noPaint,frame);
   }
+});
+
+test('La balance marque deux fixations opposées et revient sans résidu propre',()=>{
+  function at(u,name,options={}){
+    const b=new Behavior(38);
+    b.frame(0,{busy:true,work:16,age:0});
+    b.gesture={name,side:1,start:1,duration:5,amplitude:1,fade:.16,tilt:1,bias:0};
+    b.next=10;
+    return b.frame(1+u*5,{busy:true,work:16,age:0,...options});
+  }
+  for(const [u,direction] of [[.28,1],[.65,-1]]){
+    const a=at(u,'weigh'),base=at(u,'none');
+    assert.ok(direction*(a.gaze-base.gaze)>.28);
+    assert.ok(direction*(a.roll-base.roll)>.045);
+    assert.ok(a.pitch>base.pitch);
+  }
+  for(const u of [0,.9,1]){
+    const a=at(u,'weigh'),base=at(u,'none');
+    for(const key of ['roll','pitch','x','gaze','down','browL','browR'])assert.equal(a[key],base[key],key);
+  }
+  assert.equal(at(.28,'weigh',{reduced:true}),null);
 });
