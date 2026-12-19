@@ -6,7 +6,7 @@ on:
       mode:
         description: "État (lecture seule), validation majeure ou lot automatique"
         type: choice
-        options: [status, major, automatic]
+        options: [status, major, automatic, catchup]
         default: status
       version:
         description: "Numéro exact du lot (inutile en mode status)"
@@ -21,7 +21,7 @@ concurrency:
 
 jobs:
   store:
-    if: github.ref == 'refs/heads/main' && github.run_attempt == 1 && (inputs.mode != 'automatic' || (vars.CWS_AUTO_PUBLISH == 'true' && github.actor == 'github-actions[bot]'))
+    if: github.ref == 'refs/heads/main' && github.run_attempt == 1 && ((inputs.mode != 'automatic' && inputs.mode != 'catchup') || (vars.CWS_AUTO_PUBLISH == 'true' && github.actor == 'github-actions[bot]'))
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -29,7 +29,8 @@ jobs:
       id-token: write
     env:
       APPROVAL: ${{ inputs.version }}
-      STORE_MODE: ${{ inputs.mode }}
+      STORE_MODE: ${{ inputs.mode == 'catchup' && 'automatic' || inputs.mode }}
+      STORE_CATCHUP: ${{ inputs.mode == 'catchup' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -44,12 +45,20 @@ jobs:
           version=$(python3 scripts/store.py version)
           tag="v$version"
           git fetch origin "refs/tags/$tag:refs/tags/$tag"
-          test "$(git rev-parse "$tag^{commit}")" = "$GITHUB_SHA"
+          if [[ "$STORE_CATCHUP" == true ]]; then
+            test "$version" = "2.9.3"
+            test "$(git rev-parse "$tag^{commit}")" = "030c6836ad305b7f4b27be89e9f6e98bed4ff028"
+            git diff --quiet "$tag^{commit}" "$GITHUB_SHA" -- extension/
+          else
+            test "$(git rev-parse "$tag^{commit}")" = "$GITHUB_SHA"
+          fi
           test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$GITHUB_SHA"
           gh release view "$tag" --json isDraft,isPrerelease | jq -e '.isDraft == false and .isPrerelease == false'
           gh release download "$tag" --pattern "Charlie-$version.zip" --pattern "Charlie-$version.zip.sha256" --dir validated
           (cd validated && sha256sum --check "Charlie-$version.zip.sha256")
-          if [[ "$STORE_MODE" == automatic ]]; then
+          if [[ "$STORE_CATCHUP" == true ]]; then
+            printf '%s  %s\n' 36901bc6d864b6111135c8da18d59fa396758127493dc0c1eb22a9deb0824657 "validated/Charlie-$version.zip" | sha256sum --check
+          elif [[ "$STORE_MODE" == automatic ]]; then
             grep -Fxq '<!-- charlie:weekly-store -->' "releases/$version.md"
             python3 scripts/check_store_scope.py
           fi
@@ -83,5 +92,9 @@ jobs:
             python3 scripts/store.py status
           else
             test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$GITHUB_SHA"
+            if [[ "$STORE_CATCHUP" == true ]]; then
+              test "$CWS_ITEM_ID" = lbcdgacadlnghcoihdogfgeblgakjcba
+              STORE_MODE=status python3 scripts/store.py status | python3 -c 'import json,sys; s=dict(line.rstrip().split(" ",1) for line in sys.stdin); live=json.loads(s["publishedItemRevisionStatus"]); assert live["state"]=="PUBLISHED" and {c["crxVersion"] for c in live["distributionChannels"]}=={"2.9.1"} and json.loads(s["submittedItemRevisionStatus"]) is None, "Référence Google ou examen modifiés : aucun envoi."'
+            fi
             python3 scripts/store.py submit
           fi
