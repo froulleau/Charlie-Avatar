@@ -28,6 +28,8 @@ jobs:
 
   release:
     needs: test
+    outputs:
+      store_version: ${{ steps.publish.outputs.store_version }}
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
@@ -44,6 +46,7 @@ jobs:
           name: charlie-zip
           path: dist
       - name: Publier la version avec ses notes et son ZIP
+        id: publish
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -66,3 +69,22 @@ jobs:
           (cd dist && sha256sum --check "Charlie-$version.zip.sha256")
           gh release create "$tag" "dist/Charlie-$version.zip" "dist/Charlie-$version.zip.sha256" \
             --target "$GITHUB_SHA" --title "Charlie $version" --notes-file "$notes"
+          if grep -Fxq '<!-- charlie:weekly-store -->' "$notes"; then
+            printf 'store_version=%s\n' "$version" >> "$GITHUB_OUTPUT"
+          fi
+
+  dispatch-store:
+    needs: release
+    if: needs.release.outputs.store_version != '' && vars.CWS_AUTO_PUBLISH == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - name: Déclencher le workflow Store sur main
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.release.outputs.store_version }}
+        run: |
+          set -euo pipefail
+          gh workflow run store.yml --repo "$GITHUB_REPOSITORY" --ref main \
+            -f mode=automatic -f "version=$VERSION"

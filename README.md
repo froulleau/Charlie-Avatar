@@ -90,12 +90,18 @@ Le script produit aussi un ZIP dont le nom se termine par `-Chrome-Web-Store.zip
 
 Pour un pilote interne, choisissez la visibilité privée et un groupe Google géré par Tibco. Complétez la fiche, les captures, la justification des autorisations, les déclarations de confidentialité et les instructions de test. Expliquez l’accès aux messages affichés sur chatgpt.com et au son de cet onglet pour l’animation et la projection. Utilisez uniquement des exemples fictifs dans les captures.
 
+### Diffuser les lots hebdomadaires automatiquement
+
+Le circuit automatique est désactivé tant que l’accès du compte de service
+n’a pas été vérifié et que la variable d’activation n’est pas fixée.
+Voir [la configuration et le test en lecture seule](STORE.md#activer-le-circuit-hebdomadaire).
+
 ### Diffuser une version majeure
 
-Seules les versions **3.0.0, 4.0.0, 5.0.0…** sont éligibles à l’envoi automatisé. La création d’une version GitHub ne déclenche jamais cet envoi. Un responsable disposant des droits d’écriture valide la version dans GitHub après le test interne.
+Le mode manuel `major` est réservé aux versions **3.0.0, 4.0.0, 5.0.0…**. Un responsable disposant des droits d’écriture valide la version dans GitHub après le test interne.
 
 1. Testez le ZIP de la version GitHub. Vérifiez la visibilité, les déclarations, les permissions et la confidentialité de la fiche existante. Terminez tout changement de brouillon avant l’envoi.
-2. Ouvrez [Valider Charlie pour le Chrome Web Store](https://github.com/froulleau/Charlie-Avatar/actions/workflows/store.yml), choisissez **Run workflow** sur **main**, saisissez le numéro validé, par exemple `3.0`, puis confirmez. Ce clic autorise la soumission et la diffusion dès approbation par Google.
+2. Ouvrez [Valider Charlie pour le Chrome Web Store](https://github.com/froulleau/Charlie-Avatar/actions/workflows/store.yml), choisissez **Run workflow** sur **main**, choisissez le mode `major` et saisissez le numéro validé, par exemple `3.0`, puis confirmez. Ce clic autorise la soumission et la diffusion dès approbation par Google.
 3. Vérifiez le résultat dans Actions et le tableau de bord Google. `PENDING_REVIEW` signifie que Google examine la version. En cas d’interruption, vérifiez l’état du brouillon et de l’examen avant toute autre action. Ne modifiez pas la fiche pendant le transfert.
 
 Le numéro doit correspondre au manifeste de main et à une version GitHub publiée. Le processus compare les fichiers des deux ZIP, hormis le guide d’installation. Une version en cours d’examen ou déjà diffusée bloque l’envoi. Relancer une ancienne exécution ne republie rien. Toute autre tentative exige une nouvelle validation.
