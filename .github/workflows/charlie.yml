@@ -91,7 +91,7 @@ jobs:
 
   dispatch-catchup-293:
     needs: test
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.run_attempt == 1 && github.event.head_commit.message == 'Charlie : lancer le rattrapage Google 2.9.3' && vars.CWS_AUTO_PUBLISH == 'true'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.run_attempt == 1 && github.event.head_commit.message == 'Charlie rattrapage Google 2.9.3' && vars.CWS_AUTO_PUBLISH == 'true'
     runs-on: ubuntu-latest
     permissions:
       actions: write
