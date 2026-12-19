@@ -27,6 +27,10 @@ Quand Charlie parle, l’animation des lèvres prend la priorité sur la réflex
 
 La réflexion s’arrête quand la réponse est terminée ou quand le bouton d’arrêt laisse de nouveau la place à l’envoi ou au mode vocal. Les indicateurs des anciens messages sont ignorés. Si le texte reste le seul indice disponible, Charlie attend 2,5 secondes de stabilité. Il reprend si la réponse continue.
 
+## Nouveautés de Charlie 2.9.3
+
+Sept attitudes rejoignent le portrait : quatre en réflexion, deux à l’écoute et une au repos. [Voir les sept gestes](releases/2.9.3.md). La parole garde la priorité, et ces nouveautés restent désactivées en réunion et avec la réduction des animations.
+
 ## Nouveautés de Charlie 2.9.2
 
 Pendant une réflexion, **La balance** alterne deux fixations et une légère inclinaison de la tête, puis revient au centre. C’est une animation locale : elle ne signifie pas que ChatGPT compare réellement deux options. Le geste est réservé au portrait hors réunion et respecte la réduction des animations.

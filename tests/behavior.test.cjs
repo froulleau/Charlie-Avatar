@@ -128,3 +128,49 @@ test('La balance marque deux fixations opposées et revient sans résidu propre'
   }
   assert.equal(at(.28,'weigh',{reduced:true}),null);
 });
+
+const newPoses=[
+  ['bookmark',{busy:true,work:7},.38,(d,d2)=>d.pitch>.05&&d.down>.24&&d2.pitch>.04&&Math.abs(d2.down)<.04],
+  ['nearread',{busy:true,work:20},.46,d=>d.depth>.04&&d.lid>2&&d.iris<-.09],
+  ['horizon',{busy:true,work:40},.48,d=>d.pitch<-.06&&d.down<-.24&&d.lift>2.5],
+  ['metronome',{busy:true,work:70},.305,(d,d2)=>d.down>.24&&d.pitch===0&&d2.down<-.24],
+  ['counterweight',{listen:true},.48,d=>d.tilt>.024&&d.roll<-.04&&d.x>1],
+  ['oneBrow',{listen:true},.48,d=>d.browL>2.5&&d.browR<-.3&&d.pitch===0],
+  ['shoulderReset',{},.275,(d,d2)=>d.lift>4&&d2.lift<-2&&d2.depth<-.01],
+];
+const poseKeys=['roll','yaw','pitch','x','lift','tilt','blink','browL','browR','lid','iris','depth','gaze','down','still','seal','puff','swallow'];
+const options={work:0,age:0};
+function fixture(name,opts){
+  const b=new Behavior(38);
+  b.frame(0,{...options,...opts});
+  b.gesture={name,side:1,start:1,duration:5,amplitude:1,fade:.16,tilt:1,bias:0};
+  b.next=10;
+  return b;
+}
+function delta(name,opts,u){
+  const at=n=>fixture(n,opts).frame(1+5*u,{...options,...opts});
+  const a=at(name),base=at('none');
+  return Object.fromEntries(poseKeys.map(key=>[key,a[key]-base[key]]));
+}
+for(const [name,opts,peak,signature] of newPoses)test(`${name} : signature, sélection, retour et coupure voix`,()=>{
+  assert.ok(signature(delta(name,opts,peak),delta(name,opts,.595)),name);
+  for(const u of [0,.9,1])assert.ok(Object.values(delta(name,opts,u)).every(x=>x===0),`${name} @ ${u}`);
+  const b=fixture(name,opts);
+  const t=1+5*peak;
+  assert.equal(b.frame(t,{...options,...opts}).name,name);
+  const talk=b.frame(t+.02,{...options,...opts,talking:true});
+  assert.equal(talk.mode,'talk');assert.notEqual(talk.name,name);
+  assert.deepEqual([talk.seal,talk.puff,talk.swallow],[0,0,0]);
+  assert.equal(fixture(name,opts).frame(t,{...options,...opts,reduced:true}),null);
+  const mode=opts.busy?'work':opts.listen?'listen':'idle';
+  let selected=false;
+  for(let seed=0;seed<128;seed++){
+    const director=new Behavior(seed);
+    if(mode==='work')director.sinceContact=Math.max(0,opts.work-20);
+    director.select(0,mode,opts.work||0,1,false);
+    selected ||= director.gesture.name===name;
+    director.select(0,mode,opts.work||0,1,true);
+    assert.ok(!newPoses.some(([n])=>director.gesture.name===n));
+  }
+  assert.ok(selected,name);
+});

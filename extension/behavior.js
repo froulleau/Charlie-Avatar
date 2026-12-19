@@ -17,16 +17,17 @@ const profiles=[
 // Pool of admissible actions at each phase, independent of the conversation language.
 const phases=[
   [0,['focus','ponder','explore','scan']],
-  [5,['explore','focus','doubt','recall','check','compare']],
-  [15,['map','scan','check','compare','ponder','doubt','insight','weigh']],
-  [30,['focus','memory','meditate','ponder','recall','contact','scan']],
-  [60,['focus','map','check','compare','insight','scan','doubt','recall','contact','weigh']],
+  [5,['explore','focus','doubt','recall','check','compare','bookmark']],
+  [15,['map','scan','check','compare','ponder','doubt','insight','weigh','nearread']],
+  [30,['focus','memory','meditate','ponder','recall','contact','scan','horizon']],
+  [60,['focus','map','check','compare','insight','scan','doubt','recall','contact','weigh','metronome']],
   [180,['release','meditate','memory','contact','ponder','check','focus']],
   [300,['map','compare','explore','check','memory','focus','contact','release','recall','insight']],
   [600,['smirk','release','ponder','meditate','contact','focus','check','explore','doubt','map','compare','insight']]
 ];
-const quiet=['settle','doubleBlink','swallow','shoulder','relax','holdYawn','optics','daydream','puff'];
+const quiet=['settle','doubleBlink','swallow','shoulder','relax','holdYawn','optics','daydream','puff','shoulderReset'];
 const listening=['attend','nod','acknowledge','settle','doubleBlink'];
+const portraitListening=[...listening,'counterweight','oneBrow'];
 const speaking=['emphasis','address','explain','settle'];
 const meetingWork=['focus','scan','check','contact','ponder'];
 const phaseAt=age=>phases.findLast(([start])=>age>=start)||phases[0];
@@ -130,7 +131,7 @@ class Behavior {
   }
   select(t,mode,age,speed,meeting){
     let pool=mode==='work'?(meeting?meetingWork:phaseAt(age)[1]):
-      mode==='listen'?listening:mode==='talk'?speaking:quiet;
+      mode==='listen'?(meeting?listening:portraitListening):mode==='talk'?speaking:quiet;
     if(meeting&&mode==='idle')pool=['settle','doubleBlink','relax'];
     let choices=pool.filter(x=>!this.recent.includes(x));
     if(!choices.length)choices=pool.filter(x=>x!==this.recent.at(-1));
@@ -222,6 +223,44 @@ class Behavior {
         b.browR=k*(2.5*second-.65*first);
         b.still=.47*k;
         break;
+      }
+      case 'bookmark':{
+        // Mark a point low in the frame, then lift only the eyes.
+        const holdPoint=hold(u,.12,.87,.13);
+        const eyesLow=hold(u,.12,.51,.12);
+        if(!holdPoint)break;
+        look(.15*eyesLow,.48*eyesLow);
+        b.pitch=.096*k*holdPoint;b.still=.6*k*holdPoint;break;
+      }
+      case 'nearread':{
+        const near=hold(u,.14,.82,.16);
+        if(!near)break;
+        look(0,.19*near);b.depth=.079*k*near;b.lid=4*k*near;
+        b.iris-=.18*k*near;break;
+      }
+      case 'horizon':{
+        const rise=hold(u,.13,.86,.16);
+        if(!rise)break;
+        look(0,-.42*rise);b.pitch=-.105*k*rise;b.lift=5*k*rise;
+        b.browL=b.browR=2.3*k*rise;break;
+      }
+      case 'metronome':{
+        // Two vertical eye beats with the head staying still.
+        const first=bell(u,.20,.21),second=bell(u,.49,.21);
+        if(first+second===0)break;
+        look(0,.39*(first-second));b.still=.67*k*(first+second);break;
+      }
+      case 'counterweight':{
+        const lean=hold(u,.14,.86,.16);
+        b.tilt=.057*tilt*lean;b.roll=-.088*tilt*lean;b.x=3*k*d*lean;break;
+      }
+      case 'oneBrow':{
+        const cue=hold(u,.23,.78,.13);
+        b.browL=(d>0?5.8:-.9)*k*cue;b.browR=(d<0?5.8:-.9)*k*cue;break;
+      }
+      case 'shoulderReset':{
+        const lift=bell(u,.13,.29),drop=bell(u,.43,.43);
+        b.lift=k*(8*lift-5*drop);b.depth=-.024*k*drop;break;
       }
       case 'memory':case 'meditate':
         b.deep=k;b.blink=hold(u,.18,.84,.13)*Math.min(1,k*1.6);
