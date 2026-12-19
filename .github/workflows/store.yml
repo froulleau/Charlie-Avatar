@@ -46,8 +46,8 @@ jobs:
           tag="v$version"
           git fetch origin "refs/tags/$tag:refs/tags/$tag"
           if [[ "$STORE_CATCHUP" == true ]]; then
-            test "$version" = "2.9.3"
-            test "$(git rev-parse "$tag^{commit}")" = "030c6836ad305b7f4b27be89e9f6e98bed4ff028"
+            test "$version" = "2.9.4"
+            test "$(git rev-parse "$tag^{commit}")" = "bea547a9edb382755bcb3ae7f245a5e299cfb510"
             git diff --quiet "$tag^{commit}" "$GITHUB_SHA" -- extension/
           else
             test "$(git rev-parse "$tag^{commit}")" = "$GITHUB_SHA"
@@ -57,7 +57,7 @@ jobs:
           gh release download "$tag" --pattern "Charlie-$version.zip" --pattern "Charlie-$version.zip.sha256" --dir validated
           (cd validated && sha256sum --check "Charlie-$version.zip.sha256")
           if [[ "$STORE_CATCHUP" == true ]]; then
-            printf '%s  %s\n' 36901bc6d864b6111135c8da18d59fa396758127493dc0c1eb22a9deb0824657 "validated/Charlie-$version.zip" | sha256sum --check
+            printf '%s  %s\n' ec72811929b6e4600afdf630a932a7d24e0bacb7dc01d8ba3090fb5b426db03f "validated/Charlie-$version.zip" | sha256sum --check
           elif [[ "$STORE_MODE" == automatic ]]; then
             grep -Fxq '<!-- charlie:weekly-store -->' "releases/$version.md"
             python3 scripts/check_store_scope.py
@@ -94,7 +94,7 @@ jobs:
             test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$GITHUB_SHA"
             if [[ "$STORE_CATCHUP" == true ]]; then
               test "$CWS_ITEM_ID" = lbcdgacadlnghcoihdogfgeblgakjcba
-              STORE_MODE=status python3 scripts/store.py status | python3 -c 'import json,sys; s=dict(line.rstrip().split(" ",1) for line in sys.stdin); live=json.loads(s["publishedItemRevisionStatus"]); assert live["state"]=="PUBLISHED" and {c["crxVersion"] for c in live["distributionChannels"]}=={"2.9.1"} and json.loads(s["submittedItemRevisionStatus"]) is None, "Référence Google ou examen modifiés : aucun envoi."'
+              STORE_MODE=status python3 scripts/store.py status | python3 -c 'import json,sys; s=dict(line.rstrip().split(" ",1) for line in sys.stdin); live=json.loads(s["publishedItemRevisionStatus"]); assert live["state"]=="PUBLISHED" and {c["crxVersion"] for c in live["distributionChannels"]}=={"2.9.3"} and json.loads(s["submittedItemRevisionStatus"]) is None, "Référence Google ou examen modifiés : aucun envoi."'
             fi
             python3 scripts/store.py submit
           fi
