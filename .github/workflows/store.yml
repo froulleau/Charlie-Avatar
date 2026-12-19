@@ -1,12 +1,15 @@
-name: Valider Charlie pour le Chrome Web Store
-run-name: Validation de Charlie ${{ inputs.version }} par @${{ github.actor }}
+name: Charlie | Chrome Web Store
 
 on:
   workflow_dispatch:
     inputs:
+      mode:
+        description: "État (lecture seule), validation majeure ou lot automatique"
+        type: choice
+        options: [status, major, automatic]
+        default: status
       version:
-        description: "Je valide l’envoi à Google de cette version majeure (ex. 3.0)"
-        required: true
+        description: "Numéro exact du lot (inutile en mode status)"
         type: string
 
 permissions:
@@ -17,8 +20,8 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  publish:
-    if: github.ref == 'refs/heads/main' && github.run_attempt == 1
+  store:
+    if: github.ref == 'refs/heads/main' && github.run_attempt == 1 && (inputs.mode != 'automatic' || (vars.CWS_AUTO_PUBLISH == 'true' && github.actor == 'github-actions[bot]'))
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -26,28 +29,42 @@ jobs:
       id-token: write
     env:
       APPROVAL: ${{ inputs.version }}
+      STORE_MODE: ${{ inputs.mode }}
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Vérifier la validation et récupérer la version de test
+          fetch-depth: 2
+      - name: Vérifier la Release et récupérer le ZIP
+        if: inputs.mode != 'status'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           version=$(python3 scripts/store.py version)
-          gh release view "v$version" --json isDraft,isPrerelease | jq -e '.isDraft == false and .isPrerelease == false'
-          gh release download "v$version" --pattern "Charlie-$version.zip" --dir validated
+          tag="v$version"
+          git fetch origin "refs/tags/$tag:refs/tags/$tag"
+          test "$(git rev-parse "$tag^{commit}")" = "$GITHUB_SHA"
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$GITHUB_SHA"
+          gh release view "$tag" --json isDraft,isPrerelease | jq -e '.isDraft == false and .isPrerelease == false'
+          gh release download "$tag" --pattern "Charlie-$version.zip" --pattern "Charlie-$version.zip.sha256" --dir validated
+          (cd validated && sha256sum --check "Charlie-$version.zip.sha256")
+          if [[ "$STORE_MODE" == automatic ]]; then
+            grep -Fxq '<!-- charlie:weekly-store -->' "releases/$version.md"
+            python3 scripts/check_store_scope.py
+          fi
       - uses: actions/setup-node@v4
+        if: inputs.mode != 'status'
         with:
           node-version: '22'
       - name: Tester Charlie et préparer le ZIP Store
+        if: inputs.mode != 'status'
         run: |
           python3 -m unittest discover -s tests -p 'test_*.py'
           python3 scripts/build.py
-      - name: Autoriser la publication avec un jeton temporaire
+      - name: Autoriser la lecture ou la publication avec un jeton temporaire
         id: auth
-        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fb2cc093
         with:
           workload_identity_provider: ${{ vars.CWS_PROVIDER }}
           service_account: ${{ vars.CWS_SERVICE_ACCOUNT }}
@@ -55,9 +72,16 @@ jobs:
           access_token_scopes: https://www.googleapis.com/auth/chromewebstore
           create_credentials_file: false
           export_environment_variables: false
-      - name: Comparer les archives et envoyer la version validée pour examen
+      - name: Lire l’état ou envoyer le ZIP vérifié
         env:
           CWS_TOKEN: ${{ steps.auth.outputs.access_token }}
           CWS_PUBLISHER_ID: ${{ vars.CWS_PUBLISHER_ID }}
           CWS_ITEM_ID: ${{ vars.CWS_ITEM_ID }}
-        run: python3 scripts/store.py submit
+        run: |
+          set -euo pipefail
+          if [[ "$STORE_MODE" == status ]]; then
+            python3 scripts/store.py status
+          else
+            test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$GITHUB_SHA"
+            python3 scripts/store.py submit
+          fi

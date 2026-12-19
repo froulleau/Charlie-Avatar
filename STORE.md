@@ -53,3 +53,33 @@ Dans [Settings → Secrets and variables → Actions → Variables](https://gith
 Aucun mot de passe, jeton ou fichier de clé n’est requis dans ces variables. Réservez le lancement de [l’envoi](README.md#diffuser-une-version-majeure) à la validation réelle d’une version majeure.
 
 Documentation officielle de [Google Cloud](https://cloud.google.com/iam/docs/workload-identity-federation-with-deployment-pipelines), des [comptes de service du Store](https://developer.chrome.com/docs/webstore/service-accounts) et de [l’API du Store](https://developer.chrome.com/docs/webstore/using-api).
+
+## Activer le circuit hebdomadaire
+
+Le mode automatique est inactif par défaut. Il conserve la fédération limitée à
+`workflow_dispatch`, à `store.yml` et à `main`. Protégez `main` et les
+modifications des workflows avant son activation.
+
+1. Associez (ou conservez, si déjà associé) le compte de service côté éditeur.
+   Renseignez les quatre variables ci-dessus. Vérifiez la fiche, le canal existant
+   et l'absence de brouillon ou de soumission à préserver. Ne remplacez pas
+   un compte de service existant pour ce seul test.
+2. Sur main, lancez une fois le workflow Store en mode `status`, sans version.
+   Il fait uniquement une lecture de l'état de la fiche. Vérifiez la version
+   et le canal, et que le compte répond bien pour Charlie · Présence.
+3. Après ce contrôle, activez la variable de dépôt `CWS_AUTO_PUBLISH=true`.
+   Elle peut être supprimée pour arrêter le flux. Ne téléversez pas de
+   brouillons en parallèle de cette automatisation.
+4. Le lot hebdomadaire ajoute la ligne exacte `<!-- charlie:weekly-store -->`
+   aux notes. Après création et vérification de la Release, GitHub déclenche
+   Store sur main. Sans marqueur ni activation, rien n'est envoyé. Une Release
+   ancienne ou déjà publiée n'est pas réexpédiée par ce déclencheur.
+5. Le circuit automatique est limité aux gestes portrait et au numéro du
+   manifeste. Pour des changements de permissions, de confidentialité, de
+   métadonnées ou d'audience, ne pas utiliser le marqueur. L'API ne modifie
+   pas ces champs. Une autre soumission ou un transfert en cours bloque l'envoi.
+   Un upload asynchrone non attribuable à une version exacte arrête le circuit
+   avant la soumission. Une réponse ambiguë après publication se vérifie
+   sans répéter la demande. Google décide de la revue et de la mise en ligne.
+
+Le mode `major` conserve le parcours manuel des versions majeures.
