@@ -16,7 +16,7 @@ async function ensureAvatar(tab){
     if(!frame?.documentId)return false;
     const target={tabId:id,documentIds:[frame.documentId]};
     await chrome.scripting.insertCSS({target,files:['layout.css']});
-    await chrome.scripting.executeScript({target,world:'ISOLATED',files:["reading.js", "thinking.js", "performance.js", "moments.js", "behavior.js", "life.js", "meeting-format.js", "meeting-host.js", "controls.js", "avatar.js"]});
+    await chrome.scripting.executeScript({target,world:'ISOLATED',files:["reading.js", "thinking.js", "performance.js", "moments.js", "behavior.js", "seasons.js", "life.js", "meeting-format.js", "meeting-host.js", "controls.js", "avatar.js"]});
     return true;
   })().catch(()=>false).finally(()=>pendingTabs.delete(id));
   pendingTabs.set(id,job);

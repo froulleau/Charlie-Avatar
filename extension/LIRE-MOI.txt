@@ -1,16 +1,30 @@
-Charlie 2.9.3 · Présence
+Charlie 2.9.4 · Présence
 Chrome et Edge sur Mac et PC
 
 INSTALLER
-1. Décompresse Charlie-2.9.3.zip et conserve le dossier sur ton ordinateur.
+1. Décompresse Charlie-2.9.4.zip et conserve le dossier sur ton ordinateur.
 2. Ouvre chrome://extensions dans Chrome ou edge://extensions dans Edge.
    Désactive les anciennes versions de Charlie. Ferme aussi l’ancienne
    fenêtre de projection.
 3. Active le mode développeur, clique sur « Charger l’extension non empaquetée »
-   et choisis le dossier Charlie-2.9.3 qui contient manifest.json.
+   et choisis le dossier Charlie-2.9.4 qui contient manifest.json.
 4. Recharge une fois ton onglet ChatGPT après la mise à jour.
    Tape @ puis sélectionne Charlie-IA Nov 2026.
    Un nouvel appel à @Charlie fonctionne aussi quand l’icône indique OFF.
+
+NOËL ET LES SAISONS
+Du 1er au 26 décembre, laisse Charlie au calme pendant un peu plus d’une
+minute. Le bonnet, le flocon et le cadeau changent d’ordre au fil des pauses.
+Une guirlande éclaire ses écouteurs. Au bout de 30 secondes, il ouvre
+« Comment comprendre les humains à Noël ». Il prend un chocolat chaud
+vers 40 secondes, puis consulte sa montre à gousset vers la minute.
+Les filets du front deviennent dorés quand il réfléchit.
+En réunion ou avec les animations réduites, il garde sa présentation habituelle.
+
+Le calendrier suit la date locale. Du 31 décembre au 2 janvier, les étoiles
+du Nouvel An prennent le relais. Les écouteurs se parent de fleurs du 20 mars
+au 30 avril, de soleil en juillet et août et de citrouilles du 25 au 31 octobre.
+Entre ces périodes, Charlie retrouve son apparence habituelle.
 
 QUAND CHARLIE RÉFLÉCHIT
 Quand ChatGPT travaille, de fins filets turquoise apparaissent en douceur

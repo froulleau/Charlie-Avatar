@@ -23,12 +23,13 @@ class Life {
     this.cursorX=this.cursorY=0;this.book=null;this.lowerAt=null;
     this.shoveAt=this.smallAt=this.workStart=-1e6;
     this.visibleTime=0;this.nextRare=7200+this.random()*3600;
+    this.holidayCycle=0;
     this.plan();
   }
   nextConversation(){
     const next=new Life(this.seed);
     next.visibleTime=this.visibleTime;next.nextRare=this.nextRare;
-    next.rare=this.rare;next.peeked=this.peeked;
+    next.holidayCycle=this.holidayCycle;next.rare=this.rare;next.peeked=this.peeked;
     next.plan();
     return next;
   }
@@ -60,7 +61,7 @@ class Life {
   frame(t,{idle=0,listen=false,talking=false,busy=false,meeting=false,reduced=false,reading=null,wall=null,side=-1,room=1,success=true}={}){
     const dt=Math.max(0,Math.min(.1,t-this.at));this.at=t;
     if(!meeting&&!reduced)this.visibleTime+=dt;
-    if(idle<1&&this.lastIdle>12)this.plan();
+    if(idle<1&&this.lastIdle>12){this.plan();this.holidayCycle=(this.holidayCycle+1)%3}
     if(busy&&!this.wasBusy)this.workStart=t;
     if(!this.clock||this.clockAt>t||t-this.clockAt>=1||wall){
       this.clock=wall||new Date();this.clockAt=t;
@@ -81,7 +82,7 @@ class Life {
     if(reduced){
       this.behavior.frame(t,{reduced});
       this.night=0;this.wakeAt=-1e6;this.book=this.lowerAt=null;
-      return {reading:quiet?reading:null,reduced:true,t,age,state:quiet&&reading?'book':'normal'};
+      return {season:null,reading:quiet?reading:null,reduced:true,t,age,state:quiet&&reading?'book':'normal'};
     }
     if(this.night>.02&&age<420){this.wakeAt=t;this.wakeFrom=this.night}
     const doze=ramp(age,420,425);
@@ -97,7 +98,10 @@ class Life {
     const stir=quiet?bell((age-390)%9,6.5,.87)*span(age,390,422,5):0;
     const rest=Math.max(sleep,nod*.83,wake);
     const yawn=bell(age,300,5.1)+bell(age,378,4.7);
-    const look=span(age,10,15,1.3);
+    const season=globalThis.CharlieSeasons294?.frame(this.clock,t,age,{
+      meeting,reduced,busy,talking,listen,cycle:this.holidayCycle
+    });
+    const look=season?.action?0:span(age,10,15,1.3);
     const event=age>0&&this.events.find(e=>age>=e.at&&age<e.at+e.length);
     if(event&&!event.entered){
       event.entered=true;
@@ -124,8 +128,8 @@ class Life {
     if(age<30||age>=298||wake>.01)reading=null;
     let lowering=null;
     if(reading){
-      const k=lift*(1-attention),joke=kind==='joke'?fx:0;
-      reading={...reading,lift:reading.lift*k,focus:reading.focus*k,
+      const k=lift*(1-attention)*(1-(season?.k||0)),joke=kind==='joke'?fx:0;
+      reading={...reading,christmas:!!season?.christmas,lift:reading.lift*k,focus:reading.focus*k,
         gaze:mix(reading.gaze,this.cursorX,cursor),down:mix(reading.down,this.cursorY,cursor),
         open:reading.open*(.58+.42*lift),smile:Math.max(reading.smile,joke),
         nod:reading.nod+joke*2.9*Math.sin(21*u),frown:Math.max(reading.frown,span(age,60,63,.8)*.72)};
@@ -135,7 +139,7 @@ class Life {
       // animation are free to respond immediately, even during the exit.
       this.lowerAt??=t;
       const exit=ramp(t-this.lowerAt,0,.38);
-      if(exit>=1||meeting||this.book.lift<.01)this.book=null;
+      if(exit>=1||meeting||this.book.lift<.01||(this.book.christmas&&!quiet))this.book=null;
       else lowering={...this.book,lift:this.book.lift*(1-exit),open:this.book.open*(1-.92*ramp(t-this.lowerAt,0,.30))};
     }
     const dreamTime=Math.max(0,age-604);
@@ -150,7 +154,7 @@ class Life {
     const work=busy&&!talking&&!listen?Math.max(0,t-this.workStart):0;
     const behavior=this.behavior.frame(t,{busy,talking,listen,meeting,reduced,age,reading,kind,rest,work,success});
     const hour=this.clock.getHours();
-    return {t,age,reading,lowering,side,room,work,behavior,quiet,night:quiet&&(hour<6||hour>=22),
+    return {t,age,season,reading,lowering,side,room,work,behavior,quiet,night:quiet&&(hour<6||hour>=22),
       shoveX:(this.dx||0)*inertia,shoveY:(this.dy||0)*inertia,
       squeeze:quiet&&age<10?bell(t,this.smallAt,1.6):0,
       kind,u,fx,glasses,rest,doze,sleep,nod,jerk,yawn,look,wake,state,dream,bubble,dreamTime,
@@ -206,7 +210,8 @@ function pose(a,s,v){
     a.blink=Math.max(a.blink,ramp(rest,.12,.76),.2*doze);
   }
   ({a,s}=moments.act(a,s,v));
-  return globalThis.CharlieBehavior291.apply(a,s,v.behavior);
+  const base=globalThis.CharlieBehavior291.apply(a,s,v.behavior);
+  return v.season?globalThis.CharlieSeasons294.pose(base,v.season):base;
 }
 const mint='#89f9ed',ice='#e4ffff',gold='#ffd384',navy='#102940';
 function line(c,path,color,width=2){

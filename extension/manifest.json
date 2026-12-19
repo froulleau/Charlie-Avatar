@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Charlie · Présence",
   "description": "Charlie anime les réponses de ChatGPT et les présente dans une fenêtre de réunion sur ordinateur.",
-  "version": "2.9.3",
+  "version": "2.9.4",
   "minimum_chrome_version": "116",
   "icons": {
     "16": "assets/icone-16.png",
@@ -30,6 +30,7 @@
         "performance.js",
         "moments.js",
         "behavior.js",
+        "seasons.js",
         "life.js",
         "meeting-format.js",
         "meeting-host.js",

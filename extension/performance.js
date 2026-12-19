@@ -406,8 +406,10 @@ class Avatar{
         layer.restore();
         c.save();c.globalAlpha=eyes.focus;c.drawImage(this.eyeLayer,154,118,210,90);c.restore();
       }
-      if(f)thinking.lights(c,f);
+      if(f)thinking.lights(c,f,scene?.season?.gold);
     }
+    const seasonalEyes=globalThis.CharlieSeasons294?.eyes(scene?.season);
+    if(seasonalEyes)reading.eyes(c,this.images.neutral,seasonalEyes);
     if(scene?.kind==='dust'){
       reading.eyes(c,this.images.neutral,{focus:scene.fx,gaze:1,down:.69,thought:0,smile:0,up:0,frown:0,cross:true});
     }
@@ -428,10 +430,12 @@ class Avatar{
       c.restore();
     }
     if(scene)life.face(c,scene);
+    if(scene?.season)globalThis.CharlieSeasons294.head(c,scene.season);
     c.restore();c.restore();
     if(r)this.book.draw(c,r);
     else if(scene?.lowering&&this.book)this.book.draw(c,scene.lowering);
     if(scene)life.foreground(c,scene);
+    if(scene?.season)globalThis.CharlieSeasons294.front(c,scene.season);
     c.restore();
   }
 }

@@ -594,17 +594,19 @@ function portraitDock(host,handle,onMove,onShift){
     if(canvas.parentElement.hasAttribute('data-thinking')!==working)canvas.parentElement.toggleAttribute('data-thinking',working);
     if(canvas.parentElement.hasAttribute('data-reading')!==inBook){
       canvas.parentElement.toggleAttribute('data-reading',inBook);
-      canvas.setAttribute('aria-label',inBook?'Charlie lit « L’humanité pour les nuls »':'Visage animé de Charlie');
     }
     const figure=canvas.parentElement;
-    const prop=!!scene.kind;
+    const prop=!!(scene.kind||scene.season?.action);
     if(figure.hasAttribute('data-prop')!==prop)figure.toggleAttribute('data-prop',prop);
     if(figure.dataset.scene!==scene.state)figure.dataset.scene=scene.state;
     const asleep=scene.state==='sleep'||scene.state==='doze';
     if(figure.hasAttribute('data-asleep')!==asleep){
       figure.toggleAttribute('data-asleep',asleep);
-      canvas.setAttribute('aria-label',asleep?'Charlie se repose':'Visage animé de Charlie');
     }
+    const description=asleep?'Charlie se repose':inBook?
+      (reading.christmas?'Charlie lit « Comment comprendre les humains à Noël »':'Charlie lit « L’humanité pour les nuls »'):
+      'Visage animé de Charlie';
+    if(canvas.getAttribute('aria-label')!==description)canvas.setAttribute('aria-label',description);
     renderer.draw(pose,speech,reading,thought,scene);
     meeting.articulate(speech,t);
     const label=speech.speaking?(speech.rhythmic?'Parole · rythme estimé':speech.estimated?'Transcription':'Voix reçue'):

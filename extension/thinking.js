@@ -453,7 +453,7 @@
     [329,118, 307,89, 292,103, 269,58],
     [310,58, 285,59, 295,78, 259,81]
   ];
-  function lights(c,f){
+  function lights(c,f,gold=false){
     const b=f.behavior;
     const varying=!!b&&!f.reduced;
     const phaseTime=varying?b.lightPhase:f.s;
@@ -462,8 +462,8 @@
     c.save();
     c.globalAlpha=k;
     c.save();c.translate(257,80);c.scale(1,.49);
-    glow(c,0,0,131,'4,113,157',.41);
-    glow(c,0,0,101,'76,224,222',.12+.05*f.breath);
+    glow(c,0,0,131,gold?'165,85,13':'4,113,157',.41);
+    glow(c,0,0,101,gold?'255,192,82':'76,224,222',.12+.05*f.breath);
     c.restore();
     c.lineCap='round';
     filaments.forEach(([x,y,a,b,d,e,u,v],i)=>{
@@ -475,14 +475,14 @@
       const py=inv**3*y+3*inv**2*phase*b+3*inv*phase**2*e+phase**3*v;
       const fade=bell(phase,0,1);
       const light=c.createRadialGradient(px,py,0,px,py,42);
-      light.addColorStop(0,'#eeffff');
-      light.addColorStop(.4,'#7bfaf5');
-      light.addColorStop(1,'#93ecebc0');
+      light.addColorStop(0,gold?'#fffef2':'#eeffff');
+      light.addColorStop(.4,gold?'#ffdb71':'#7bfaf5');
+      light.addColorStop(1,gold?'#ffc95bdd':'#93ecebc0');
       c.beginPath();c.moveTo(x,y);c.bezierCurveTo(a,b,d,e,u,v);
-      c.strokeStyle='rgba(0,104,144,.29)';c.lineWidth=3.8;c.stroke();
+      c.strokeStyle=gold?'rgba(144,70,0,.39)':'rgba(0,104,144,.29)';c.lineWidth=3.8;c.stroke();
       c.strokeStyle=light;c.lineWidth=1.85;c.stroke();
-      glow(c,px,py,17,'12,233,238',.57*fade);
-      dot(c,px,py,2.4*fade,'#e3fffc');
+      glow(c,px,py,17,gold?'255,185,51':'12,233,238',.57*fade);
+      dot(c,px,py,2.4*fade,gold?'#fffedd':'#e3fffc');
     });
     c.globalAlpha=k;
     if(varying){
@@ -493,9 +493,9 @@
         c.strokeStyle='rgba(104,250,247,'+(.24+.52*power)+')';c.lineWidth=5;
         c.beginPath();c.arc(0,0,45,0,1.44);c.stroke();c.restore();
       }
-      glow(c,258,29,17,'94,239,252',power*.58);
+      glow(c,258,29,17,gold?'255,188,65':'94,239,252',power*.58);
     }
-    glow(c,258,28,21,'82,236,237',.24+.14*f.breath);
+    glow(c,258,28,21,gold?'255,195,96':'82,236,237',.24+.14*f.breath);
     c.restore();
   }
   globalThis.CharlieThinking291=Object.freeze({Thinking,signals,pose,lights,isStop});

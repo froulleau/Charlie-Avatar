@@ -200,13 +200,38 @@
     c.fill(new Path2D('M0 -1 Q.09 -.08 .8 0 Q.09 .08 0 1 Q-.09 .08 -.8 0 Q-.09 -.08 0 -1'));
     c.restore();
   }
-  function cover(makeCanvas,front) {
+  function cover(makeCanvas,front,christmas=false) {
     const surface=makeCanvas(840,800),c=surface.getContext('2d');
     c.scale(4,4);
     c.fillStyle=grad(c,0,0,208,198,[[0,'#ffb300'],[.46,'#ffda36'],[1,'#ef9b0a']]);
     c.fillRect(0,0,210,200);
     c.fillStyle=ink;c.fillRect(0,13,210,170);
-    if(front){
+    if(christmas){
+      c.fillStyle=grad(c,0,0,200,200,[[0,'#08392f'],[.5,'#096855'],[1,'#042621']]);
+      c.fillRect(0,0,210,200);
+      c.strokeStyle='#ffe2a1';c.lineWidth=1.8;c.strokeRect(7,7,196,186);
+      c.strokeStyle='#e3ba69';c.lineWidth=.6;c.strokeRect(11,11,188,178);
+      for(const x of [19,191])for(const y of [19,181])star(c,x,y,5);
+      if(front){
+        c.textAlign='center';
+        for(const [text,y,size] of [['COMMENT',41,20],['comprendre',78,31],['les humains',111,30],['à Noël',163,48]]){
+          c.font='bold '+size+'px Georgia, serif';
+          c.fillStyle=size===30||size===31?'#fff9e8':'#ffdc89';
+          c.fillText(text,105,y,174);
+        }
+        star(c,105,179,6);
+      }else{
+        c.save();c.translate(106,45);star(c,0,-12,12);
+        for(let i=0;i<4;i++){
+          const w=22+13*i,y=24*i;
+          c.fillStyle=i%2?'#aedaac':'#f6d483';
+          c.beginPath();c.moveTo(0,y-6);c.lineTo(w,y+33);c.lineTo(-w,y+33);c.fill();
+        }
+        c.fillStyle='#ffda87';c.fillRect(-6,105,12,16);
+        for(let i=0;i<10;i++)star(c,Math.sin(i*2.7)*(9+i*4),10+i*10,3);
+        c.restore();
+      }
+    }else if(front){
       c.save();c.translate(106,102);c.rotate(-.048);
       c.fillStyle=gold;c.fillRect(-111,-14,222,77);
       const title=(text,y,size,width,color)=>{
@@ -245,6 +270,7 @@
 
   class Book {
     constructor(makeCanvas) {
+      this.makeCanvas=makeCanvas;
       this.front=cover(makeCanvas,true);
       this.back=cover(makeCanvas,false);
     }
@@ -262,6 +288,10 @@
       c.restore();
     }
     draw(c,r) {
+      if(r.christmas&&!this.holiday){
+        this.holiday={front:cover(this.makeCanvas,true,true),back:cover(this.makeCanvas,false,true)};
+      }
+      const jacket=r.christmas?this.holiday:this;
       const open=r.open, lean=r.angle;
       const cy=307+303*(1-r.lift)-6*r.settle+5*r.up-4*r.flip+2*r.breath;
       c.save();c.translate(256+8*r.sway+lean*5,cy);
@@ -307,7 +337,7 @@
         }
         c.transform(w/210,edge/210,0,height/200,0,0);
         if(sign===-1){c.translate(210,0);c.scale(-1,1)}
-        c.drawImage(sign===1?this.front:this.back,0,0,210,200);
+        c.drawImage(sign===1?jacket.front:jacket.back,0,0,210,200);
         const sheen=grad(c,0,0,210,0,[[0,'#e2f1ff00'],[.72,'#e2f1ff2e'],[1,'#e2f1ff00']]);
         c.globalAlpha=.35+.26*sign*lean+.23*r.flip;
         c.fillStyle=sheen;c.fillRect(0,0,210,200);

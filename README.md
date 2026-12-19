@@ -27,6 +27,10 @@ Quand Charlie parle, l’animation des lèvres prend la priorité sur la réflex
 
 La réflexion s’arrête quand la réponse est terminée ou quand le bouton d’arrêt laisse de nouveau la place à l’envoi ou au mode vocal. Les indicateurs des anciens messages sont ignorés. Si le texte reste le seul indice disponible, Charlie attend 2,5 secondes de stabilité. Il reprend si la réponse continue.
 
+## Charlie 2.9.4 · Spécial Noël
+
+Du 1er au 26 décembre, laissez Charlie au repos pendant 68 secondes pour découvrir [les sept animations de Noël](releases/2.9.4.md). Pendant une réflexion, les filets du front deviennent dorés. La réunion conserve le portrait habituel. Le calendrier fonctionne localement et suit le changement de date sans rechargement.
+
 ## Nouveautés de Charlie 2.9.3
 
 Sept attitudes rejoignent le portrait : quatre en réflexion, deux à l’écoute et une au repos. [Voir les sept gestes](releases/2.9.3.md). La parole garde la priorité, et ces nouveautés restent désactivées en réunion et avec la réduction des animations.
