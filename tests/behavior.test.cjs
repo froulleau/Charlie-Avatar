@@ -174,3 +174,39 @@ for(const [name,opts,peak,signature] of newPoses)test(`${name} : signature, sél
   }
   assert.ok(selected,name);
 });
+
+const weeklyPoses=[
+ ['diagonalRead',{busy:true,work:7},.28,.65,(a,b)=>a.gaze>.45&&a.down>.24&&a.yaw>.05&&b.gaze<-.45&&b.down<-.24&&b.pitch<-.03],
+ ['recoilThink',{busy:true,work:20},.48,.65,a=>a.depth<-.04&&a.pitch>.04&&a.browL<-1.5&&a.browR<-1.5],
+ ['browWave',{busy:true,work:40},.29,.66,(a,b)=>a.browL>2.5&&Math.abs(a.browR)<.1&&b.browR>2.5&&Math.abs(b.browL)<.1&&a.pitch===0],
+ ['levelSearch',{busy:true,work:70},.28,.65,(a,b)=>a.yaw>.10&&b.yaw<-.10&&a.gaze<0&&b.gaze>0&&a.x<-2&&b.x>2],
+ ['warmWelcome',{listen:true},.48,.65,a=>a.smile>.4&&a.browL>1.5&&a.browR>1.5&&a.pitch===0],
+ ['listenTurn',{listen:true},.48,.65,a=>a.yaw>.10&&a.roll>.04&&a.gaze<0],
+ ['slowExhale',{},.225,.64,(a,b)=>a.lift>2&&b.lift<-3&&b.blink>.25&&b.depth<-.015],
+];
+function weeklyDelta(name,opts,u){
+  const at=n=>fixture(n,opts).frame(1+5*u,{...options,...opts});
+  const a=at(name),base=at('none');
+  return Object.fromEntries([...poseKeys,'smile'].map(k=>[k,a[k]-base[k]]));
+}
+for(const [name,opts,peak,second,signature] of weeklyPoses)test('2.9.5 '+name+' : signature, sélection, retour et voix',()=>{
+  assert.ok(signature(weeklyDelta(name,opts,peak),weeklyDelta(name,opts,second)),JSON.stringify([name,weeklyDelta(name,opts,peak),weeklyDelta(name,opts,second)]));
+  for(const u of [0,.9,1])assert.ok(Object.values(weeklyDelta(name,opts,u)).every(x=>x===0),name+' @ '+u);
+  const model=fixture(name,opts),t=1+5*peak;
+  assert.equal(model.frame(t,{...options,...opts}).name,name);
+  const talk=model.frame(t+.02,{...options,...opts,talking:true});
+  assert.equal(talk.mode,'talk');assert.notEqual(talk.name,name);
+  assert.deepEqual([talk.seal,talk.puff,talk.swallow],[0,0,0]);
+  assert.equal(fixture(name,opts).frame(t,{...options,...opts,reduced:true}),null);
+  const mode=opts.busy?'work':opts.listen?'listen':'idle';
+  let selected=false;
+  for(let seed=0;seed<256;seed++){
+    const director=new Behavior(seed);
+    if(mode==='work')director.sinceContact=Math.max(0,opts.work-20);
+    director.select(0,mode,opts.work||0,1,false);
+    selected ||= director.gesture.name===name;
+    director.select(0,mode,opts.work||0,1,true);
+    assert.ok(!weeklyPoses.some(([n])=>director.gesture.name===n));
+  }
+  assert.ok(selected,name);
+});

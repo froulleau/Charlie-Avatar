@@ -1,13 +1,13 @@
-Charlie 2.9.4 · Présence
+Charlie 2.9.5 · Présence
 Chrome et Edge sur Mac et PC
 
 INSTALLER
-1. Décompresse Charlie-2.9.4.zip et conserve le dossier sur ton ordinateur.
+1. Décompresse Charlie-2.9.5.zip et conserve le dossier sur ton ordinateur.
 2. Ouvre chrome://extensions dans Chrome ou edge://extensions dans Edge.
    Désactive les anciennes versions de Charlie. Ferme aussi l’ancienne
    fenêtre de projection.
 3. Active le mode développeur, clique sur « Charger l’extension non empaquetée »
-   et choisis le dossier Charlie-2.9.4 qui contient manifest.json.
+   et choisis le dossier Charlie-2.9.5 qui contient manifest.json.
 4. Recharge une fois ton onglet ChatGPT après la mise à jour.
    Tape @ puis sélectionne Charlie-IA Nov 2026.
    Un nouvel appel à @Charlie fonctionne aussi quand l’icône indique OFF.
@@ -62,6 +62,12 @@ Clique sur le haut-parleur sous une réponse de ChatGPT. Charlie suit la lecture
 la pause, la reprise et la fin quand le lecteur expose ces événements.
 Si seul le témoin sonore de l’onglet est disponible, un décalage reste possible.
 La réunion reçoit aussi le signal de fin du lecteur.
+
+LES ATTITUDES DE LA 2.9.5
+En réflexion : Diagonale, Un pas de recul, La question voyage et Le panoramique.
+À l’écoute : Le sourire d’accueil et L’oreille attentive.
+Au repos : Le souffle calme.
+Ces gestes sont désactivés en réunion et avec la réduction des animations.
 
 LES ATTITUDES DE LA 2.9.3
 Sept nouveaux gestes hors réunion : Marque-page, Lecture de près,

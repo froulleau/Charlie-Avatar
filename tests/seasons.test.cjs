@@ -103,3 +103,29 @@ test('Les autres fêtes changent les écouteurs seuls et laissent les accessoire
   }
   assert.equal(model()(625).season.lights,0);
 });
+
+test('2.9.5 souffle calme reste lisible dans le portrait composé avec ou sans bonnet',()=>{
+  function sample(name,wall){
+    const l=new Life(0);
+    l.frame(0,{idle:0,wall});
+    l.behavior.gesture={name,side:1,start:1,duration:5,amplitude:1,fade:.16,tilt:1,bias:0};
+    l.behavior.next=10;
+    const t=4.2;
+    const scene=l.frame(t,{idle:t,wall});
+    assert.equal(scene.behavior.name,name);
+    const actor=new CharliePerformance291.Presence(2);
+    const dialogue=new CharliePerformance291.Conversation();
+    const out=pose(actor.frame(t,0,false,false),dialogue.frame(t,.05,null,false),scene);
+    const talking=l.frame(t+.02,{idle:0,talking:true,wall});
+    assert.equal(talking.season,null);assert.notEqual(talking.behavior.name,'slowExhale');
+    return {scene,out};
+  }
+  for(const date of [new Date(2026,11,26,9),new Date(2026,11,27,9)]){
+    const a=sample('slowExhale',date),base=sample('none',date);
+    if(date.getDate()===26)assert.equal(a.scene.season.action,'hat');
+    else assert.equal(a.scene.season,null);
+    assert.ok(a.out.a.lift<base.out.a.lift-3);
+    assert.ok(a.out.a.advance<base.out.a.advance-.015);
+    assert.ok(a.out.a.pitch>base.out.a.pitch+.025);
+  }
+});

@@ -17,17 +17,17 @@ const profiles=[
 // Pool of admissible actions at each phase, independent of the conversation language.
 const phases=[
   [0,['focus','ponder','explore','scan']],
-  [5,['explore','focus','doubt','recall','check','compare','bookmark']],
-  [15,['map','scan','check','compare','ponder','doubt','insight','weigh','nearread']],
-  [30,['focus','memory','meditate','ponder','recall','contact','scan','horizon']],
-  [60,['focus','map','check','compare','insight','scan','doubt','recall','contact','weigh','metronome']],
+  [5,['explore','focus','doubt','recall','check','compare','bookmark','diagonalRead']],
+  [15,['map','scan','check','compare','ponder','doubt','insight','weigh','nearread','recoilThink']],
+  [30,['focus','memory','meditate','ponder','recall','contact','scan','horizon','browWave']],
+  [60,['focus','map','check','compare','insight','scan','doubt','recall','contact','weigh','metronome','levelSearch']],
   [180,['release','meditate','memory','contact','ponder','check','focus']],
   [300,['map','compare','explore','check','memory','focus','contact','release','recall','insight']],
   [600,['smirk','release','ponder','meditate','contact','focus','check','explore','doubt','map','compare','insight']]
 ];
-const quiet=['settle','doubleBlink','swallow','shoulder','relax','holdYawn','optics','daydream','puff','shoulderReset'];
+const quiet=['settle','doubleBlink','swallow','shoulder','relax','holdYawn','optics','daydream','puff','shoulderReset','slowExhale'];
 const listening=['attend','nod','acknowledge','settle','doubleBlink'];
-const portraitListening=[...listening,'counterweight','oneBrow'];
+const portraitListening=[...listening,'counterweight','oneBrow','warmWelcome','listenTurn'];
 const speaking=['emphasis','address','explain','settle'];
 const meetingWork=['focus','scan','check','contact','ponder'];
 const phaseAt=age=>phases.findLast(([start])=>age>=start)||phases[0];
@@ -261,6 +261,56 @@ class Behavior {
       case 'shoulderReset':{
         const lift=bell(u,.13,.29),drop=bell(u,.43,.43);
         b.lift=k*(8*lift-5*drop);b.depth=-.024*k*drop;break;
+      }
+      case 'diagonalRead':{
+        // Read a diagonal from the lower side toward the opposite upper side.
+        const first=hold(u,.12,.43,.09),second=hold(u,.48,.84,.12);
+        if(first+second===0)break;
+        look(.66*(first-second),.39*first-.36*second);
+        b.yaw=.09*d*k*(first-second);b.pitch=.06*k*(first-second);
+        break;
+      }
+      case 'recoilThink':{
+        // A brief retreat from the subject, chin tucked and eyebrows drawn in.
+        const cue=hold(u,.13,.86,.18);
+        if(!cue)break;
+        look(0,.06*cue);b.depth=-.072*k*cue;b.pitch=.069*k*cue;
+        b.browL=b.browR=-2.7*k*cue;b.lid=1.3*k*cue;break;
+      }
+      case 'browWave':{
+        // A question passes from one eyebrow to the other, head quiet.
+        const a=bell(u,.13,.32),z=bell(u,.49,.34);
+        b.browL=5.1*k*(d>0?a:z);b.browR=5.1*k*(d>0?z:a);
+        break;
+      }
+      case 'levelSearch':{
+        // One horizontal sweep of the head, keeping the eyes near the center.
+        const left=hold(u,.12,.42,.09),right=hold(u,.48,.85,.11);
+        if(left+right===0)break;
+        look(-.12*(left-right),0);
+        b.yaw=.16*k*d*(left-right);b.roll=.021*k*d*(left-right);
+        b.x=4.5*k*d*(right-left);break;
+      }
+      case 'warmWelcome':{
+        // A small smile rises with both cheeks/brows, without a nod.
+        const cue=hold(u,.13,.84,.17);
+        if(!cue)break;
+        look(0,0);b.smile=.82*k*cue;b.browL=b.browR=3.1*k*cue;
+        b.lid=1.9*k*cue;break;
+      }
+      case 'listenTurn':{
+        // Turn one ear toward the speaker, eyes maintaining near-front contact.
+        const cue=hold(u,.13,.86,.16);
+        if(!cue)break;
+        look(-.14*cue,0);b.yaw=.15*k*d*cue;b.roll=.067*k*d*cue;
+        b.tilt=.024*k*d*cue;break;
+      }
+      case 'slowExhale':{
+        // A calm breath: slight rise then a longer, low, eyes-softened release.
+        const inbreath=bell(u,.1,.25),out=hold(u,.39,.86,.15);
+        b.lift=k*(3.7*inbreath-6.2*out);
+        b.pitch=.048*k*out;b.blink=.55*k*out;
+        b.depth=-.03*k*out;break;
       }
       case 'memory':case 'meditate':
         b.deep=k;b.blink=hold(u,.18,.84,.13)*Math.min(1,k*1.6);
