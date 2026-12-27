@@ -1,21 +1,33 @@
-# Charlie · Avatar de réunion
+# Charlie · Présence
 
-Extension pour ChatGPT sur Chrome et Edge, sur Mac et PC. Charlie accompagne les réponses vocales d’un portrait animé. La fenêtre de réunion affiche les questions, les réponses et le fil facultatif des sous-titres.
+Charlie accompagne ChatGPT et les assistants du portail [IA Tibco](https://ia.tibco.fr/) dans Chrome et Edge sur Mac et PC. Le portrait, les gestes et le calendrier saisonnier sont communs aux deux sites. La projection en réunion et ses sous-titres sont réservés à ChatGPT.
+
+[Découvrir la version 3.0.0](releases/3.0.0.md)
 
 ## Installer la dernière version
 
 1. Dans [Releases](https://github.com/froulleau/Charlie-Avatar/releases/latest), téléchargez le fichier **Charlie-…zip** joint à la version et décompressez-le dans un dossier que vous conserverez.
 2. Fermez la fenêtre de réunion. Ouvrez `chrome://extensions` ou `edge://extensions`, puis désactivez les anciennes versions de Charlie.
 3. Activez le **mode développeur**, cliquez sur **Charger l’extension non empaquetée** et sélectionnez le dossier contenant `manifest.json`.
-4. Dans ChatGPT, tapez **@** et choisissez **Charlie-IA Nov 2026**. Démarrez le mode vocal pour parler à Charlie.
+4. Rechargez les onglets ouverts. Sur IA Tibco, cliquez sur l’icône de Charlie. Dans ChatGPT, tapez **@** et choisissez **Charlie-IA Nov 2026**. Démarrez le mode vocal pour parler à Charlie.
 
 L’installation et les mises à jour depuis GitHub se font manuellement avec le ZIP de la version.
 
 ## Afficher et couper Charlie
 
-Sans badge, Charlie attend une mention. La sélection de **Charlie-IA Nov 2026** à la souris ou au clavier, ou sa pastille dans votre message, active le portrait. Cliquez sur l’icône de Charlie pour passer sur **OFF**. Le portrait disparaît, la projection s’arrête et le livre reste fermé. Un nouvel appel à **@Charlie** remet l’icône sur **ON** et réaffiche le portrait dans cet onglet. Vous pouvez aussi cliquer sur l’icône. Une mention déjà présente dans l’historique ne réactive pas Charlie. La conversation ChatGPT et son micro gardent leurs propres commandes.
+Le réglage ON/OFF suit l’onglet lorsqu’on passe d’un site autorisé à l’autre. Fermer l’onglet efface ce réglage.
 
-## Quand Charlie réfléchit
+**Sur IA Tibco**, cliquez sur l’icône de Charlie pour afficher ou masquer le portrait. La détection repose sur les indices visibles de la page, notamment les points animés, le bouton d’arrêt et la progression des réponses. Le rendu peut varier selon l’assistant. Une attente sans indicateur peut passer inaperçue.
+
+**Sur ChatGPT**, sans badge, Charlie attend une mention. La sélection de **Charlie-IA Nov 2026** à la souris ou au clavier, ou sa pastille dans votre message, active le portrait. Cliquez sur l’icône de Charlie pour passer sur **OFF**. Le portrait disparaît, la projection s’arrête et le livre reste fermé. Un nouvel appel à **@Charlie** remet l’icône sur **ON** et réaffiche le portrait dans cet onglet. Vous pouvez aussi cliquer sur l’icône. Une mention déjà présente dans l’historique ne réactive pas Charlie. La conversation ChatGPT et son micro gardent leurs propres commandes.
+
+## Placer le portrait
+
+Faites glisser Charlie dans la fenêtre. Entre les bords, il flotte au-dessus de la page. Pour lui réserver une colonne, poussez-le complètement à gauche ou à droite. La position est enregistrée localement pour chaque domaine. Les assistants IA Tibco partagent donc le même emplacement.
+
+Au clavier, sélectionnez le portrait avec Tab. Utilisez les flèches pour le déplacer et Maj + flèche pour ajuster au pixel près. Début et Fin le placent sur les bords.
+
+## Quand Charlie réfléchit sur ChatGPT
 
 De fins filets turquoise apparaissent progressivement sur le front. Le regard suit doucement leur mouvement. La lumière s’estompe en fin de réponse ou quand Charlie prend la parole. La fenêtre de réunion suit le même rythme.
 
@@ -79,15 +91,23 @@ Après 10 secondes de calme, Charlie regarde autour de lui. À 30 secondes, il o
 
 Les mouvements du pointeur sur le portrait orientent brièvement le regard. Le calcul se fait localement. Écrire, parler, recevoir une réponse ou déplacer Charlie interrompt la pause dès que l’activité est détectée. En mode réunion, les deux portraits restent attentifs sans livre ni sommeil. La réduction des animations conserve une lecture immobile et désactive les surprises.
 
-## Utiliser le mode réunion
+## Utiliser le mode réunion sur ChatGPT
 
 Faites glisser le portrait pour le déplacer. Son icône dans la barre du navigateur affiche ou masque Charlie dans l’onglet. Deux icônes sont disposées en colonne à droite du portrait. L’écran ouvre ou ferme la projection. **CC** affiche ou masque les sous-titres de la réunion. Utilisez le micro de ChatGPT pour couper ou réactiver votre voix.
 
 Les sous-titres suivent le texte disponible dans ChatGPT. En cas de coupure, laissez la fenêtre ouverte pour qu’elle se reconnecte. Un changement de conversation met fin à la projection. [Consulter le guide détaillé](extension/LIRE-MOI.txt).
 
+## Accès aux pages et au son
+
+L’extension charge ses scripts sur `https://chatgpt.com/*` et `https://ia.tibco.fr/*`. Le connecteur Tibco observe les commandes de saisie et les changements de la page pour animer le portrait. Il ne transmet pas les messages à un service externe. Sur ChatGPT, la fenêtre de réunion reçoit les échanges affichés pour la projection.
+
+L’activation par clic peut lancer l’analyse locale du son de l’onglet. D’autres sons de cette page peuvent animer les lèvres. Désactivez Charlie pour arrêter l’analyse. Charlie ne demande pas l’accès au microphone.
+
 ## Tester et publier
 
 Le dossier `extension/` contient uniquement les fichiers installables. Pour tester et produire le ZIP en local, exécutez `python3 scripts/build.py` avec Python 3.10+ et Node.js 22+. Le ZIP et son empreinte SHA-256 sont créés dans `dist/`. Les tests simulent les messages de ChatGPT et du navigateur. Vérifiez également dans le navigateur le mode vocal, le micro, les sous-titres, la reprise après rechargement et la fin de réunion.
+
+Avec Playwright et Chromium installés, lancez `node qa/multisite.cjs extension` pour tester les scripts sur des pages simulées. La variable `CHROMIUM` permet d’indiquer le chemin de l’exécutable. Vérifiez séparément le son réel de l’onglet et les indicateurs de génération sur les assistants Tibco.
 
 Pour une nouvelle version, mettez à jour `extension/manifest.json`, les libellés de version et le guide. Ajoutez les notes `releases/X.Y.Z.md` dans le même changement. Après intégration sur `main`, GitHub Actions teste et publie le ZIP sous le tag `vX.Y.Z`. Un numéro déjà publié est conservé. Un lancement manuel depuis Actions permet de reprendre une publication interrompue.
 
@@ -96,7 +116,7 @@ Pour une nouvelle version, mettez à jour `extension/manifest.json`, les libell�
 
 Le script produit aussi un ZIP dont le nom se termine par `-Chrome-Web-Store.zip`. Son fichier `manifest.json` est à la racine. Récupérez ce ZIP dans le résultat de compilation GitHub Actions ou dans `dist/`. La diffusion du ZIP manuel sur GitHub ne soumet rien à Google.
 
-Pour un pilote interne, choisissez la visibilité privée et un groupe Google géré par Tibco. Complétez la fiche, les captures, la justification des autorisations, les déclarations de confidentialité et les instructions de test. Expliquez l’accès aux messages affichés sur chatgpt.com et au son de cet onglet pour l’animation et la projection. Utilisez uniquement des exemples fictifs dans les captures.
+Pour un pilote interne, choisissez la visibilité privée et un groupe Google géré par Tibco. Complétez la fiche, les captures, la justification des autorisations, les déclarations de confidentialité et les instructions de test. Décrivez les deux domaines autorisés, les indicateurs observés sur IA Tibco, la projection des messages sur ChatGPT et l’analyse locale du son de l’onglet. Utilisez uniquement des exemples fictifs dans les captures.
 
 ### Diffuser les lots hebdomadaires automatiquement
 

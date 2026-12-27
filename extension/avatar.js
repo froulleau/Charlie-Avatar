@@ -4,7 +4,8 @@ if(globalThis.__charlieAvatar291)return;
 globalThis.__charlieAvatar291=true;
 try{
 const {Avatar, Conversation, TabPlayback, Presence, clamp, normalise, makeCanvas, binAssets}=globalThis.CharliePerformance291;
-const {MeetingHost,transcriptText}=globalThis.CharlieMeeting291;
+const adapter=globalThis.CharlieSiteAdapter;
+const {MeetingHost,transcriptText}=globalThis.CharlieMeeting291||{};
 const controls=globalThis.CharlieControls291;
 const {Reader}=globalThis.CharlieReading291;
 const {Life}=globalThis.CharlieLife291;
@@ -118,29 +119,31 @@ function choseCharlie(target){
     [...item.querySelectorAll(identities+',strong,span,div,img')].some(n=>charlieIdentity(n)||charlieLabel(n,true));
 }
 
-// The reading area is always on the opposite side of the reserved portrait rail.
-// Save vertical position as a fraction so it survives zoom and window resizing.
+// Save relative coordinates per origin. A portrait at either horizontal
+// limit keeps the original rail. Anywhere in between it floats over the page.
 function portraitDock(host,handle,onMove,onShift){
   const root=document.documentElement,key='charlie-portrait-dock-1';
-  let side='right',heightFraction=.12,drag=null,stage=null;
+  let xRatio=1,yRatio=.12,drag=null,stage=null;
   try{
     const saved=JSON.parse(localStorage.getItem(key));
-    if(saved&&['left','right'].includes(saved.side)&&Number.isFinite(saved.y)){
-      side=saved.side;heightFraction=clamp(saved.y);
+    if(Number.isFinite(saved?.y)){
+      xRatio=Number.isFinite(saved.x)?clamp(saved.x):saved.side==='left'?0:1;
+      yRatio=clamp(saved.y);
     }
   }catch{}
   function persist(){
-    try{localStorage.setItem(key,JSON.stringify({side,y:heightFraction}))}catch{}
+    try{localStorage.setItem(key,JSON.stringify({x:xRatio,y:yRatio}))}catch{}
   }
   function geometry(){
     const width=root.clientWidth||window.innerWidth,height=window.innerHeight;
     const inset=Math.min(10,width*.02);
     const compact=width<700||height<240;
-    const toolbar=compact?28:35, gap=compact?4:6;
+    const toolbar=adapter?0:compact?28:35, gap=adapter?0:compact?4:6;
     const portrait=Math.max(1,Math.min(compact?clamp(width*.14,90,100):clamp(width*.17,124,236),
       height*.52,width-2*inset-toolbar-gap));
     const size=portrait+toolbar+gap;
     return {width,height,size,inset,compact,toolbar,gap,rail:Math.ceil(size+2*inset),
+      horizontal:Math.max(0,width-2*inset-size),
       travel:Math.max(0,height-2*inset-Math.max(portrait,compact?53:66))};
   }
   function position(x,y){
@@ -149,13 +152,18 @@ function portraitDock(host,handle,onMove,onShift){
   }
   function layout(){
     const g=geometry();
-    root.setAttribute('data-charlie-side',side);
-    root.style.setProperty('--charlie-rail',g.rail+'px');
+    if(xRatio===0||xRatio===1){
+      root.setAttribute('data-charlie-side',xRatio===0?'left':'right');
+      root.style.setProperty('--charlie-rail',g.rail+'px');
+    }else{
+      root.removeAttribute('data-charlie-side');
+      root.style.removeProperty('--charlie-rail');
+    }
     host.style.setProperty('width',g.size+'px');
     host.style.setProperty('--toolbar',g.toolbar+'px');
     host.style.setProperty('--gap',g.gap+'px');
     host.toggleAttribute('data-compact',g.compact);
-    if(!drag)position(side==='left'?g.inset:g.width-g.inset-g.size,g.inset+heightFraction*g.travel);
+    if(!drag)position(g.inset+xRatio*g.horizontal,g.inset+yRatio*g.travel);
   }
   function down(e){
     if(drag||e.button!==0||e.isPrimary===false)return;
@@ -175,8 +183,8 @@ function portraitDock(host,handle,onMove,onShift){
       drag.px=e.clientX;drag.py=e.clientY;
       position(x,y);return;
     }
-    side=x+g.size/2<g.width/2?'left':'right';
-    heightFraction=g.travel?(y-g.inset)/g.travel:0;
+    if(g.horizontal)xRatio=clamp((x-g.inset)/g.horizontal);
+    if(g.travel)yRatio=clamp((y-g.inset)/g.travel);
     cancel();persist();
   }
   function cancel(){
@@ -187,13 +195,21 @@ function portraitDock(host,handle,onMove,onShift){
     handle.removeAttribute('data-dragging');layout();
   }
   function keyboard(e){
-    if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))return;
-    if(e.key==='ArrowLeft'||e.key==='ArrowRight')side=e.key==='ArrowLeft'?'left':'right';
-    else heightFraction=clamp(heightFraction+(e.key==='ArrowUp'?-1:1)*32/Math.max(1,geometry().travel));
+    if(drag||e.ctrlKey||e.altKey||e.metaKey)return;
+    const g=geometry(),step=e.shiftKey?1:16;
+    switch(e.key){
+      case 'ArrowLeft': xRatio=clamp(xRatio-step/Math.max(1,g.horizontal));break;
+      case 'ArrowRight': xRatio=clamp(xRatio+step/Math.max(1,g.horizontal));break;
+      case 'ArrowUp': yRatio=clamp(yRatio-step/Math.max(1,g.travel));break;
+      case 'ArrowDown': yRatio=clamp(yRatio+step/Math.max(1,g.travel));break;
+      case 'Home': xRatio=0;break;
+      case 'End': xRatio=1;break;
+      default:return;
+    }
     onMove();e.preventDefault();e.stopPropagation();layout();persist();
   }
   handle.tabIndex=0;
-  handle.title='Glisse Charlie vers un bord. Au clavier, utilise les flèches.';
+  handle.title='Glisse Charlie où tu veux. Flèches pour déplacer, Maj + flèches pour affiner.';
   handle.setAttribute('aria-label','Déplacer Charlie. Utilise les flèches du clavier ou fais glisser le portrait.');
   handle.addEventListener('pointerdown',down);
   handle.addEventListener('pointermove',e=>move(e));
@@ -204,7 +220,7 @@ function portraitDock(host,handle,onMove,onShift){
   window.addEventListener('resize',cancel);
   layout();
   return {
-    get inward(){return side==='left'?1:-1},
+    get inward(){return xRatio<.5?1:-1},
     get room(){return clamp((parseFloat(host.style.top)-4)/Math.max(1,parseFloat(host.style.width)*.25))},
     attach(parent){
       const next=parent===root||parent===document.body?null:parent;
@@ -279,7 +295,8 @@ function portraitDock(host,handle,onMove,onShift){
   function checkBusy(question=false,reply=false,cancel=false,answer=lastAnswer){
     // Visual inference is reserved for captions. Only attributed messages can
     // change the thinking state when the UI exposes no explicit work signal.
-    const t=time(),state=signals(document,answer?.attributedRole?answer:null);
+    const t=time(),state=adapter ? adapter.signals(t) : signals(document,answer?.attributedRole?answer:null);
+    if(adapter && !state.generating && thinking.active)thinking.finish(t,state.complete);
     if(state.voiceProcessing&&!thinking.voiceProcessing)life?.behavior.prepare(t);
     const spoke=voiceOutput;
     voiceOutput=state.output&&!state.listening;
@@ -315,6 +332,7 @@ function portraitDock(host,handle,onMove,onShift){
     ...['mute','unmute','stop','end','disconnect','microphone'].map(id=>'[data-testid^="voice-mode-'+id+'"]')
   ].join(',');
   function voiceVisible(){
+    if(adapter)return false;
     if(source?.remote===true&&time()-sourceAt<.8)return true;
     return [...document.querySelectorAll(voiceControls)].some(el=>
       !el.closest('[hidden],[inert]')&&el.checkVisibility({checkVisibilityCSS:true}));
@@ -349,10 +367,11 @@ function portraitDock(host,handle,onMove,onShift){
     // Session preference belongs to this tab. A new tab may inherit a copy
     // of the opener's page storage, including a previous version's OFF flag.
     if(mode===false){
-      if(changed){offDraft=draftMentionsCharlie();pendingSend=null}
+      if(changed){offDraft=!adapter&&draftMentionsCharlie();pendingSend=null}
       // Stop before any scan, even if the body is being replaced by ChatGPT.
       document.documentElement.setAttribute('data-charlie-off','');
       if(host||meeting.active)unmount();
+      if(adapter)return;
       manualPath=choicePath=null;carryUntil=0;
       try{sessionStorage.removeItem(transferKey)}catch{}
       return;
@@ -392,7 +411,7 @@ function portraitDock(host,handle,onMove,onShift){
   const threadId=path=>/(?:^|\/)c\/([^/]+)\/?$/.exec(path||'')?.[1];
   const isThread=path=>!!threadId(path);
   const sameThread=(a,b)=>!!threadId(a)&&threadId(a)===threadId(b);
-  function remember(path){if(isThread(path))try{sessionStorage.setItem(pinKey+path,'1')}catch{}}
+  function remember(path){if(!adapter&&isThread(path))try{sessionStorage.setItem(pinKey+path,'1')}catch{}}
   function remembered(path){try{return isThread(path)&&sessionStorage.getItem(pinKey+path)==='1'}catch{return false}}
   function submitted(written=false){
     if(mode===false){
@@ -421,6 +440,11 @@ function portraitDock(host,handle,onMove,onShift){
   function picked(target){
     if(choseCharlie(target))invokeCharlie();
   }
+  if(adapter){
+    adapter.listen({active:()=>!!host&&mode===true,activity,submit(){
+      life?.heard(time());checkBusy(true);
+    },cancel(){checkBusy(false,false,true)}});
+  }else{
   document.addEventListener('pointerdown',event=>picked(event.target),true);
   document.addEventListener('click',event=>{
     const target=event.target;
@@ -466,6 +490,7 @@ function portraitDock(host,handle,onMove,onShift){
       submitted(!!(field?.value??field?.textContent)?.trim()&&!target.closest(picker));
     }
   },true);
+  }
   let link=null,linked=false,direct=null,directAt=-10,issue=false;
   function release(){
     const port=link;link=null;linked=false;direct=null;directAt=-10;issue=false;
@@ -496,6 +521,7 @@ function portraitDock(host,handle,onMove,onShift){
   }
   chrome.runtime.onMessage.addListener((message,sender,reply)=>{
     if(sender.id!==chrome.runtime.id)return;
+    if(adapter && ['meeting-window-closed','resume-meeting'].includes(message?.charlie))return;
     if(message?.charlie==='meeting-window-closed'){
       if(sender.tab)return;
       if(meeting.ticket===message.ticket)meeting.stop();
@@ -626,7 +652,9 @@ function portraitDock(host,handle,onMove,onShift){
     const title=!available?'Sous-titres · ouvre le mode réunion':meeting.captions?'Masquer le fil de la réunion':'Afficher le fil de la réunion';
     controls.update(captionButton,meeting.captions,available,title);
   }
-  const meeting=new MeetingHost({
+  const meeting=adapter ? Object.freeze({
+    active:false, send(){}, audio(){}, articulate(){}, stop(){}
+  }) : new MeetingHost({
     baseline(){
       explicitNavigation=false;scan();
       if(!host)return null;
@@ -691,7 +719,7 @@ function portraitDock(host,handle,onMove,onShift){
     const figure=document.createElement('figure');canvas=makeCanvas(420,420);canvas.setAttribute('aria-label','Visage animé de Charlie');
     const foot=document.createElement('figcaption'),dot=document.createElement('span'),name=document.createElement('span');
     dot.className='dot';name.textContent='Charlie';caption=document.createElement('small');caption.textContent='Chargement…';
-    foot.append(dot,name,caption);figure.append(canvas,foot);shadow.append(figure);addControls(shadow);dock=portraitDock(host,figure,()=>{activity();life?.drag(time())},(x,y)=>life?.shift(time(),x,y));attach();
+    foot.append(dot,name,caption);figure.append(canvas,foot);shadow.append(figure);if(!adapter)addControls(shadow);dock=portraitDock(host,figure,()=>{activity();life?.drag(time())},(x,y)=>life?.shift(time(),x,y));attach();
     const crown=makeCanvas(1,1);crown.hidden=true;crown.className='crown';crown.setAttribute('aria-hidden','true');
     shadow.append(crown);
     // Only the local portrait sees this event. Never track the page pointer.
@@ -711,6 +739,7 @@ function portraitDock(host,handle,onMove,onShift){
   function unmount(){
     // Invalidate pending textures and audio first. Neither timer nor projector
     // teardown can leave a last frame (including an open book) on screen.
+    adapter?.reset();
     ++revision;cancelAnimationFrame(rid);rid=0;
     host?.remove();host=null;
     reader=null;life=null;busy=false;thinking=new Thinking();sentRevision=0;
@@ -929,6 +958,19 @@ function portraitDock(host,handle,onMove,onShift){
     lastScanAt=time();
     clearTimeout(timer);timer=0;if(!document.body)return;
     if(modeRevision<0)loadMode();
+    if(adapter){
+      if(mode!==true)return;
+      if(previousPath!==location.pathname){
+        previousPath=location.pathname;
+        adapter.reset();
+        thinking=new Thinking();sentRevision=0;
+        if(reader){reader=new Reader(time());life=life.nextConversation()}
+      }
+      threadSeen=true;
+      if(host)attach();else mount();
+      checkBusy();
+      return;
+    }
     if(mode===false){
       const draft=draftMentionsCharlie();
       if(draft&&!offDraft&&document.activeElement?.closest(editors))invokeCharlie();
@@ -1025,7 +1067,7 @@ function portraitDock(host,handle,onMove,onShift){
         }
       }
     }
-    observer.observe(document,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:[...refs,...speakerAttrs,"data-message-id","data-utterance-id","data-turn-id","data-message-status","data-turn-status","data-run-status","data-execution-status","data-tool-status","data-status","data-conversation-id","aria-current","aria-valuenow","data-is-loading","data-type","data-label","data-value","alt","data-transcript-final","data-is-streaming","data-is-thinking","data-voice-state","data-user-speaking","data-assistant-speaking","aria-busy","data-is-final","href","aria-label","aria-selected","title","data-testid","hidden","aria-hidden","aria-pressed","aria-disabled","aria-labelledby","data-state","disabled"]});
+    observer.observe(document,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:[...(adapter?.attributes||[]),...refs,...speakerAttrs,"data-message-id","data-utterance-id","data-turn-id","data-message-status","data-turn-status","data-run-status","data-execution-status","data-tool-status","data-status","data-conversation-id","aria-current","aria-valuenow","data-is-loading","data-type","data-label","data-value","alt","data-transcript-final","data-is-streaming","data-is-thinking","data-voice-state","data-user-speaking","data-assistant-speaking","aria-busy","data-is-final","href","aria-label","aria-selected","title","data-testid","hidden","aria-hidden","aria-pressed","aria-disabled","aria-labelledby","data-state","disabled"]});
     scan();
     // SPA history changes can occur while the DOM root is retained.
     if(!lastProbe)lastProbe=setInterval(()=>{

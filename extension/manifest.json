@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Charlie · Présence",
-  "description": "Charlie anime les réponses de ChatGPT et les présente dans une fenêtre de réunion sur ordinateur.",
-  "version": "2.9.5",
+  "description": "Charlie accompagne ChatGPT et les assistants IA Tibco. Réunion et sous-titres réservés à ChatGPT.",
+  "version": "3.0.0",
   "minimum_chrome_version": "116",
   "icons": {
     "16": "assets/icone-16.png",
@@ -12,7 +12,8 @@
   "content_scripts": [
     {
       "matches": [
-        "https://chatgpt.com/*"
+        "https://chatgpt.com/*",
+        "https://ia.tibco.fr/*"
       ],
       "js": [
         "playback.js"
@@ -41,6 +42,26 @@
         "layout.css"
       ],
       "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://ia.tibco.fr/*"
+      ],
+      "js": [
+        "reading.js",
+        "thinking.js",
+        "performance.js",
+        "moments.js",
+        "behavior.js",
+        "seasons.js",
+        "life.js",
+        "tibco.js",
+        "avatar.js"
+      ],
+      "css": [
+        "layout.css"
+      ],
+      "run_at": "document_idle"
     }
   ],
   "web_accessible_resources": [
@@ -49,7 +70,8 @@
         "assets/*.webp"
       ],
       "matches": [
-        "https://chatgpt.com/*"
+        "https://chatgpt.com/*",
+        "https://ia.tibco.fr/*"
       ]
     }
   ],
@@ -67,6 +89,7 @@
     "service_worker": "capture-worker.js"
   },
   "host_permissions": [
-    "https://chatgpt.com/*"
+    "https://chatgpt.com/*",
+    "https://ia.tibco.fr/*"
   ]
 }

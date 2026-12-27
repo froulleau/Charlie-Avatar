@@ -35,7 +35,7 @@ chrome.tabs.onRemoved.addListener(id => { tabMode(id,'forget').catch(() => {}); 
 chrome.runtime.onMessage.addListener((message,sender,reply) => {
   if(message?.charlie !== 'tab-mode' || !['read','auto','enable'].includes(message.op) ||
      sender.id !== chrome.runtime.id || sender.frameId !== 0 ||
-     !sender.url?.startsWith('https://chatgpt.com/') || !Number.isInteger(sender.tab?.id)) return;
+     !charlieSite(sender.url) || !Number.isInteger(sender.tab?.id)) return;
   tabMode(sender.tab.id,message.op,message.revision).then(reply,() => reply(null));
   return true;
 });

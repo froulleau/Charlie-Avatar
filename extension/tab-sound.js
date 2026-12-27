@@ -10,7 +10,7 @@ function stop(client){
   if(client.ctx){client.ctx.close().catch(()=>{});client.ctx=null}
 }
 chrome.runtime.onConnect.addListener(port=>{
-  if(!port.name.startsWith('charlie-tab-meter:')||port.sender?.frameId!==0||!port.sender?.url?.startsWith('https://chatgpt.com/'))return;
+  if(!port.name.startsWith('charlie-tab-meter:')||port.sender?.frameId!==0||!charlieSite(port.sender?.url))return;
   const id=port.sender.tab.id;
   const old=clients.get(id);if(old){stop(old);old.port.disconnect()}
   const client={id,port,viewId:port.name.slice('charlie-tab-meter:'.length),epoch:0,timer:null,stream:null,ctx:null};

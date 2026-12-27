@@ -1,17 +1,17 @@
-importScripts('tab-activity.js','startup.js','meeting-window.js','tab-mode.js');
+importScripts('sites.js','tab-activity.js','startup.js','meeting-window.js','tab-mode.js');
 let opening;
 async function ensureAudioPage(){
   if(!opening)opening=(async()=>{
     const url=chrome.runtime.getURL('audio.html');
     if(!(await chrome.runtime.getContexts({contextTypes:['OFFSCREEN_DOCUMENT'],documentUrls:[url]})).length){
-      await chrome.offscreen.createDocument({url:'audio.html',reasons:['USER_MEDIA'],justification:'Mesurer le son autorisé de l’onglet ChatGPT pour synchroniser la bouche de Charlie.'});
+      await chrome.offscreen.createDocument({url:'audio.html',reasons:['USER_MEDIA'],justification:'Mesurer le son autorisé de l’onglet ChatGPT ou IA Tibco pour synchroniser la bouche de Charlie.'});
     }
   })().finally(()=>{opening=null});
   return opening;
 }
 chrome.action.onClicked.addListener(async tab=>{
   const id=tab.id;
-  if(!Number.isInteger(id)||!tab.url?.startsWith('https://chatgpt.com/'))return;
+  if(!Number.isInteger(id)||!charlieSite(tab.url))return;
   // Resolve a click once in the worker. A retry or a new document receives
   // the same absolute preference, never a second toggle.
   const preference=await tabMode(id,'flip');

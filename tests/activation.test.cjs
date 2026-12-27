@@ -6,7 +6,7 @@ const path=require('node:path');
 const {pathToFileURL}=require('node:url');
 const {spawnSync}=require('node:child_process');
 
-const chrome=['/usr/bin/google-chrome','/opt/google/chrome/chrome'].find(p=>fs.existsSync(p));
+const chrome=[process.env.CHARLIE_CHROME,'/usr/bin/google-chrome','/opt/google/chrome/chrome'].find(p=>fs.existsSync(p));
 test('Chrome active Charlie par choix @ ou pastille utilisateur, y compris après OFF',{skip:!chrome},()=>{
   const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'charlie-mention-'));
   try{
