@@ -6,7 +6,7 @@ on:
       mode:
         description: "État (lecture seule), validation majeure ou lot automatique"
         type: choice
-        options: [status, major, automatic, catchup]
+        options: [status, major, automatic, catchup, catchup-295]
         default: status
       version:
         description: "Numéro exact du lot (inutile en mode status)"
@@ -21,7 +21,7 @@ concurrency:
 
 jobs:
   store:
-    if: github.ref == 'refs/heads/main' && github.run_attempt == 1 && ((inputs.mode != 'automatic' && inputs.mode != 'catchup') || (vars.CWS_AUTO_PUBLISH == 'true' && github.actor == 'github-actions[bot]'))
+    if: github.ref == 'refs/heads/main' && github.run_attempt == 1 && ((inputs.mode != 'automatic' && inputs.mode != 'catchup' && inputs.mode != 'catchup-295') || (vars.CWS_AUTO_PUBLISH == 'true' && github.actor == 'github-actions[bot]'))
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -29,8 +29,9 @@ jobs:
       id-token: write
     env:
       APPROVAL: ${{ inputs.version }}
-      STORE_MODE: ${{ inputs.mode == 'catchup' && 'automatic' || inputs.mode }}
+      STORE_MODE: ${{ (inputs.mode == 'catchup' || inputs.mode == 'catchup-295') && 'automatic' || inputs.mode }}
       STORE_CATCHUP: ${{ inputs.mode == 'catchup' }}
+      STORE_CATCHUP_295: ${{ inputs.mode == 'catchup-295' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -49,6 +50,11 @@ jobs:
             test "$version" = "2.9.4"
             test "$(git rev-parse "$tag^{commit}")" = "bea547a9edb382755bcb3ae7f245a5e299cfb510"
             git diff --quiet "$tag^{commit}" "$GITHUB_SHA" -- extension/
+          elif [[ "$STORE_CATCHUP_295" == true ]]; then
+            test "$version" = "2.9.5"
+            test "$(git rev-parse "$tag^{commit}")" = "447da0c248626e991dd1ffe385d75870b44376d2"
+            test "$(git rev-parse "$GITHUB_SHA^")" = "$(git rev-parse "$tag^{commit}")"
+            git diff --quiet "$tag^{commit}" "$GITHUB_SHA" -- extension/ scripts/build.py scripts/store.py
           else
             test "$(git rev-parse "$tag^{commit}")" = "$GITHUB_SHA"
           fi
@@ -58,6 +64,8 @@ jobs:
           (cd validated && sha256sum --check "Charlie-$version.zip.sha256")
           if [[ "$STORE_CATCHUP" == true ]]; then
             printf '%s  %s\n' ec72811929b6e4600afdf630a932a7d24e0bacb7dc01d8ba3090fb5b426db03f "validated/Charlie-$version.zip" | sha256sum --check
+          elif [[ "$STORE_CATCHUP_295" == true ]]; then
+            printf '%s  %s\n' 45c0d11036dd1596b1c39e5117d16f9e112f944e304e737ec2ea4cfe15cbb038 "validated/Charlie-$version.zip" | sha256sum --check
           elif [[ "$STORE_MODE" == automatic ]]; then
             grep -Fxq '<!-- charlie:weekly-store -->' "releases/$version.md"
             python3 scripts/check_store_scope.py
@@ -96,5 +104,17 @@ jobs:
               test "$CWS_ITEM_ID" = lbcdgacadlnghcoihdogfgeblgakjcba
               STORE_MODE=status python3 scripts/store.py status | python3 -c 'import json,sys; s=dict(line.rstrip().split(" ",1) for line in sys.stdin); live=json.loads(s["publishedItemRevisionStatus"]); assert live["state"]=="PUBLISHED" and {c["crxVersion"] for c in live["distributionChannels"]}=={"2.9.3"} and json.loads(s["submittedItemRevisionStatus"]) is None, "Référence Google ou examen modifiés : aucun envoi."'
             fi
-            python3 scripts/store.py submit
+            if [[ "$STORE_CATCHUP_295" == true ]]; then
+              test "$CWS_ITEM_ID" = lbcdgacadlnghcoihdogfgeblgakjcba
+              curl -fLsS --max-time 60 --proto '=https' --proto-redir '=https' --get \
+                --data-urlencode 'response=redirect' \
+                --data-urlencode 'prodversion=145.0.0.0' \
+                --data-urlencode 'acceptformat=crx3' \
+                --data-urlencode 'x=id=lbcdgacadlnghcoihdogfgeblgakjcba&uc' \
+                https://clients2.google.com/service/update2/crx -o "$RUNNER_TEMP/charlie-public.crx"
+              test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$GITHUB_SHA"
+              python3 -m scripts.store_catchup_295 "$RUNNER_TEMP/charlie-public.crx"
+            else
+              python3 scripts/store.py submit
+            fi
           fi
