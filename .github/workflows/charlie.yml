@@ -100,3 +100,15 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run store.yml --repo "$GITHUB_REPOSITORY" --ref main -f mode=catchup -f version=2.9.4
+
+  dispatch-catchup-295:
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.run_attempt == 1 && github.event.before == '447da0c248626e991dd1ffe385d75870b44376d2' && startsWith(github.event.head_commit.message, 'Charlie rattrapage Google 2.9.5') && vars.CWS_AUTO_PUBLISH == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - name: Déclencher le rattrapage unique de 2.9.5
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run store.yml --repo "$GITHUB_REPOSITORY" --ref main -f mode=catchup-295 -f version=2.9.5
