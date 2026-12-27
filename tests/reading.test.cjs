@@ -80,7 +80,7 @@ test('le moteur est chargé au démarrage, à la réinjection et en réunion',()
 
 // GitHub's Ubuntu runners have Chrome. Render actual packaged textures without
 // a network request or a signed-in ChatGPT account.
-const chrome=['/usr/bin/google-chrome','/opt/google/chrome/chrome'].find(p=>fs.existsSync(p));
+const chrome=[process.env.CHARLIE_CHROME,'/usr/bin/google-chrome','/opt/google/chrome/chrome'].find(p=>fs.existsSync(p));
 test('Chrome reconnaît la génération et dessine la lecture puis la réflexion', {skip:!chrome},()=>{
   const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'charlie-render-'));
   try {

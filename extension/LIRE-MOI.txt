@@ -1,15 +1,33 @@
-Charlie 2.9.5 · Présence
+Charlie 3.0.0 · Présence
 Chrome et Edge sur Mac et PC
 
+IA TIBCO
+Sur https://ia.tibco.fr/ clique sur l’icône de Charlie pour afficher le portrait.
+Un second clic le désactive. Le réglage suit l’onglet entre sites autorisés.
+Le son analysé localement est celui de l’onglet, autres sons compris.
+La réflexion dépend des indicateurs visibles de chaque application.
+Si aucun indicateur n’apparaît, Charlie peut rester au repos.
+Aucune commande de réunion ni de sous-titres sur Tibco.
+Les indications sur @Charlie et la projection concernent uniquement ChatGPT.
+
+PLACER CHARLIE
+Fais glisser le portrait puis relâche-le où tu veux dans la fenêtre.
+Charlie reste visible quand tu fais défiler la page. Pour retrouver la
+colonne réservée, pousse le portrait complètement à gauche ou à droite.
+La position est mémorisée séparément pour ChatGPT et IA Tibco.
+Au clavier, sélectionne le portrait avec Tab puis utilise les flèches.
+Maj + flèche ajuste la position au pixel près. Début et Fin le placent
+sur le bord gauche ou droit.
+
 INSTALLER
-1. Décompresse Charlie-2.9.5.zip et conserve le dossier sur ton ordinateur.
+1. Décompresse Charlie-3.0.0.zip et conserve le dossier sur ton ordinateur.
 2. Ouvre chrome://extensions dans Chrome ou edge://extensions dans Edge.
    Désactive les anciennes versions de Charlie. Ferme aussi l’ancienne
    fenêtre de projection.
 3. Active le mode développeur, clique sur « Charger l’extension non empaquetée »
-   et choisis le dossier Charlie-2.9.5 qui contient manifest.json.
-4. Recharge une fois ton onglet ChatGPT après la mise à jour.
-   Tape @ puis sélectionne Charlie-IA Nov 2026.
+   et choisis le dossier Charlie-3.0.0 qui contient manifest.json.
+4. Recharge une fois les onglets ChatGPT et IA Tibco après la mise à jour.
+   Dans ChatGPT, tape @ puis sélectionne Charlie-IA Nov 2026.
    Un nouvel appel à @Charlie fonctionne aussi quand l’icône indique OFF.
 
 NOËL ET LES SAISONS
@@ -103,14 +121,14 @@ le réveiller. La parole et la réflexion restent prioritaires.
 En réunion, les deux portraits restent attentifs, sans livre ni sommeil.
 La réduction des animations désactive le sommeil et les surprises.
 
-LES DEUX ICÔNES À DROITE DU PORTRAIT
+LES DEUX ICÔNES À DROITE DU PORTRAIT SUR CHATGPT
 En haut, l’écran ouvre le mode réunion. Un deuxième clic termine la projection.
 En bas, CC affiche ou masque les sous-titres pendant la réunion. Tu retrouves
 la même commande CC dans la fenêtre projetée, à côté du bouton plein écran.
 Pour couper ou réactiver ton micro, utilise la commande de ChatGPT.
 Survole une icône pour lire son infobulle. Au clavier, utilise Tab puis Entrée ou Espace.
 
-ON ET OFF
+ON ET OFF SUR CHATGPT
 Sans badge, Charlie attend ta sélection. Une pastille dans ton message suffit.
 Une fois Charlie activé, ON reste mémorisé pour cet onglet ChatGPT, y compris
 après la première réponse, un changement de conversation ou un rechargement.

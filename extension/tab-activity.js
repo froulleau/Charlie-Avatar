@@ -2,7 +2,7 @@
 // opening a capture stream. Only answer the mounted portrait in its own tab.
 chrome.runtime.onMessage.addListener((message,sender,reply)=>{
   if(message?.charlie!=='playback-state'||sender.id!==chrome.runtime.id||
-     sender.frameId!==0||!sender.url?.startsWith('https://chatgpt.com/')||
+     sender.frameId!==0||!charlieSite(sender.url)||
      !Number.isInteger(sender.tab?.id))return;
   chrome.tabs.get(sender.tab.id).then(tab=>reply({
     playing:!!tab.audible&&!tab.mutedInfo?.muted,muted:!!tab.mutedInfo?.muted

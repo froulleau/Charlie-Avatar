@@ -6,7 +6,7 @@ const path=require('node:path');
 const {pathToFileURL}=require('node:url');
 const {spawnSync}=require('node:child_process');
 
-const chrome=['/usr/bin/google-chrome','/opt/google/chrome/chrome'].find(p=>fs.existsSync(p));
+const chrome=[process.env.CHARLIE_CHROME,'/usr/bin/google-chrome','/opt/google/chrome/chrome'].find(p=>fs.existsSync(p));
 // Exercise the installed content code in a small viewport, including the closed
 // shadow root, input listeners, frame loop, caption CSS and packaged images.
 test('Chrome maintient la réflexion puis coupe Charlie sur OFF, même en pleine lecture',{skip:!chrome},()=>{

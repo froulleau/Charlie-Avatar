@@ -22,6 +22,7 @@ global.chrome = {
     }
   }
 };
+require('../extension/sites.js');
 const source = require('node:fs').readFileSync(require.resolve('../extension/tab-mode.js'),'utf8');
 const tabMode = require('node:vm').runInThisContext('(()=>{' + source + '\nreturn tabMode;})()');
 
@@ -62,7 +63,7 @@ test('Infobulle de Chrome dans les trois états et après actualisation de la ve
   assert.equal(titles.get(id), 'Charlie ' + manifest.version + ' · ON dans cet onglet');
   await tabMode(id,'flip');
   assert.equal(titles.get(id), 'Charlie ' + manifest.version + ' · OFF par clic sur l’icône');
-  t.mock.method(chrome.runtime,'getManifest',() => ({version:'7.15.42'}));
+  t.mock.method(chrome.runtime,'getManifest',() => ({...manifest,version:'7.15.42'}));
   await request(id,'read');
   assert.equal(titles.get(id), 'Charlie 7.15.42 · OFF par clic sur l’icône');
   assert.equal(badges.get(id),'OFF');
